@@ -1,5 +1,7 @@
 *
 
+!/.htaccess
+!/media/.htaccess
 !wsp/
 !data/
 !assets/
@@ -25,10 +27,13 @@
 !wsp/modules/modules.json
 !wsp/modules/syncfiles.php
 !wsp/modules/syncmod.php
+!wsp/modules/postinstall.php
 !wsp/structure.xml
 !wsp/data/
 !wsp/data/include/
 !wsp/data/include/generichead.inc.php
+!wsp/data/include/requestsecurity.inc.php
+!wsp/data/dbtools.php
 !wsp/data/classes/
 !wsp/data/classes/**
 !wsp/data/interpreter/

@@ -1,0 +1,6 @@
+RewriteEngine On
+RewriteRule "(^|/)\.(?:git|svn|hg|env|aws|codex|agents)(?:[./]|$)" - [R=404,L,NC]
+
+<FilesMatch "(?i)^(?:\.(?:gitignore|gitattributes|gitmodules)|(?:dbaccess|ftpaccess|rootphrase)\.inc\.php|modules\.json|composer\.(?:json|lock))(?:[.~].*)?$">
+    Require all denied
+</FilesMatch>

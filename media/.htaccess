@@ -1,0 +1,8 @@
+<FilesMatch "(?i)(?:^\.|\.(?:php[0-9]*|pht(?:ml)?|phar|phps|inc|cgi|fcgi|pl|py|rb|sh|shtml|shtm|asp|aspx|jsp|jspx|cer|asa)(?:\.|$))">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "(?i)\.(?:html?|xhtml|mhtml?|svgz?|xml|xsl)$">
+    Header always set Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+    Header always set X-Content-Type-Options "nosniff"
+</FilesMatch>
