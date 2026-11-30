@@ -1,10 +1,12 @@
 <?php
 
-session_start(['read_and_close' => true]);
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+
+wspStartSession();
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
-if (empty($_SESSION['wspvars']['usevar']) || empty($_SESSION['wspvars']['userid'])) {
+if (wspActiveUserType() < 1) {
     http_response_code(401);
     echo '{"error":"not_authenticated"}';
     exit;

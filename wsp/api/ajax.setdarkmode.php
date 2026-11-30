@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
@@ -11,8 +13,8 @@ if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
     exit;
 }
 
-session_start();
-if (empty($_SESSION['wspvars']['usevar']) || empty($_SESSION['wspvars']['userid'])) {
+wspStartSession();
+if (wspActiveUserType() < 1) {
     http_response_code(401);
     exit;
 }

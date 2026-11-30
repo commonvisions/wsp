@@ -48,14 +48,14 @@ if (!class_exists("clsInterpreter")):
         
         // host, db, user, pass 
         function openInterpreterDB($interpreterHost, $interpreterDB, $interpreterUser, $interpreterPass) { 
-            if (isset($_SESSION['wspvars']['db'])) {
-                if (mysqli_ping($_SESSION['wspvars']['db'])) {
+            if (isset($GLOBALS['wspDatabaseConnection'])) {
+                if (mysqli_ping($GLOBALS['wspDatabaseConnection'])) {
                     // close existing db-connection
-                    mysqli_close($_SESSION['wspvars']['db']);
+                    mysqli_close($GLOBALS['wspDatabaseConnection']);
                 }
                 // create a new connection to given param
-                $_SESSION['wspvars']['db'] = new mysqli($interpreterHost, $interpreterUser, $interpreterPass, $interpreterDB);
-                if (mysqli_ping($_SESSION['wspvars']['db'])!==true) {
+                $GLOBALS['wspDatabaseConnection'] = new mysqli($interpreterHost, $interpreterUser, $interpreterPass, $interpreterDB);
+                if (mysqli_ping($GLOBALS['wspDatabaseConnection'])!==true) {
                     addWSPMsg('errormsg', "Interpreter \"".$this->title."\" could not connect to it's desired database. The Interpreter file may not work properly.");
                 } else {
 					$this->dbopen = true;
@@ -66,8 +66,8 @@ if (!class_exists("clsInterpreter")):
         // no args required
         function closeInterpreterDB() {
             if ($this->dbopen===true) {
-                mysqli_close($_SESSION['wspvars']['db']);
-                $_SESSION['wspvars']['db'] = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+                mysqli_close($GLOBALS['wspDatabaseConnection']);
+                $GLOBALS['wspDatabaseConnection'] = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
                 $this->dbopen = false;
             }
         }

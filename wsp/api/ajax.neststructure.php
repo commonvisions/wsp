@@ -5,14 +5,15 @@
  * @version GIT
  */
 
-if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
-	session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
 	$wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 
 	require $wspdir.'/data/include/globalvars.inc.php';
 	require $wspdir.'/data/include/wsplang.inc.php';
-	require $wspdir."/data/include/dbaccess.inc.php";
-	require $wspdir."/data/include/funcs.inc.php";
+	require_once $wspdir."/data/include/dbaccess.inc.php";
+	require_once $wspdir."/data/include/funcs.inc.php";
 	require $wspdir."/data/include/filesystemfuncs.inc.php";
 	require $wspdir."/data/include/errorhandler.inc.php";
 	require $wspdir."/data/include/siteinfo.inc.php";
@@ -31,6 +32,11 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
 		$out = str_replace("ul_", "", $_REQUEST['selector']);
 		$tgt = str_replace("ul_", "", $_REQUEST['target']);
 		if (intval($mid)>0):
+            $orderedIds = array_values(array_filter(array_map('intval', explode('=', $_REQUEST['listorder'] ?? ''))));
+            wspRequirePageAccess('sitestructure', array_merge([(int) $mid, (int) $out, (int) $tgt], $orderedIds), true);
+            if ((int) $mid === (int) $tgt || in_array((int) $tgt, returnIDRoot((int) $mid), true)) {
+                wspForbid();
+            }
 			// getting level of new connection
 			$lvl_sql = "SELECT `level` FROM `menu` WHERE `mid` = ".intval($mid);
 			$lvl_res = intval(doResultSQL($lvl_sql));
@@ -71,5 +77,3 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
 			endif;
 		endif;
 	endif;
-
-endif;

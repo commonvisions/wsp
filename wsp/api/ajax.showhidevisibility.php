@@ -5,9 +5,9 @@
  * @version GIT
  */
 
-if (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER']!='') {
-	session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
 	$stat = (($_SESSION['wspvars']['showhideInvStruc'] ?? '')=="hide") ? 'show' : 'hide';
 	$_SESSION['wspvars']['showhideInvStruc'] = $stat;
 	echo $stat;
-}

@@ -6,8 +6,10 @@
  * @lastchange 2019-01-22
  */
 
-session_start(); 
-if (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER']!='' && isset($_SESSION['wspvars'])):
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
+
 include $_SERVER['DOCUMENT_ROOT'].'/'.$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir'].'/data/include/globalvars.inc.php';
 require $_SERVER['DOCUMENT_ROOT']."/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir'].'/data/include/wsplang.inc.php';
 require $_SERVER['DOCUMENT_ROOT']."/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/data/include/dbaccess.inc.php";
@@ -27,7 +29,6 @@ if (isset($_REQUEST['newfilename']) && trim($_REQUEST['newfilename'])!='' && iss
 		endif;
 		echo $newfilename;
 	endif;
-endif;
 endif;
 
 // EOF ?>

@@ -5,20 +5,26 @@
  * @version GIT
  */
 
-if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
-	session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
 	$wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 
 	require $wspdir.'/data/include/globalvars.inc.php';
 	require $wspdir.'/data/include/wsplang.inc.php';
-	require $wspdir."/data/include/dbaccess.inc.php";
+	require_once $wspdir."/data/include/dbaccess.inc.php";
 	require $wspdir."/data/include/ftpaccess.inc.php";
-	require $wspdir."/data/include/funcs.inc.php";
+	require_once $wspdir."/data/include/funcs.inc.php";
 	require $wspdir."/data/include/filesystemfuncs.inc.php";
 	require $wspdir."/data/include/errorhandler.inc.php";
 	require $wspdir."/data/include/siteinfo.inc.php";
 
 if (isset($_POST) && array_key_exists('fkey', $_POST) && array_key_exists('xajaxmedialist', $_SESSION) && array_key_exists($_POST['fkey'], $_SESSION['xajaxmedialist'])):
+	$base = wspRequireMediaFolder($_SESSION['xajaxmedialist'][$_POST['fkey']]['directory']);
+    if (!is_string($_POST['target'] ?? null) || wspRequireMediaFolder($_POST['target']) !== $base) {
+        wspForbid();
+    }
+    $_POST['base'] = $base . '/';
 	$ftp = doFTP();
 	if ($ftp):
 		$ftptrgt = str_replace("//", "/", str_replace("//", "/", $_SESSION['wspvars']['ftpbasedir']."/".$_POST['target']."/".$_SESSION['xajaxmedialist'][$_POST['fkey']]['file']));
@@ -64,7 +70,6 @@ if (isset($_POST) && array_key_exists('fkey', $_POST) && array_key_exists('xajax
 		endif;
         ftp_close($ftp);
     endif;
-endif;
 endif;
 
 // EOF ?>

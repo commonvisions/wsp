@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
@@ -19,10 +21,10 @@ if ($method === 'POST' && ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttp
     $respond(403, ['ok' => false, 'error' => 'request_not_allowed']);
 }
 
-if (!session_start(['read_and_close' => $method === 'GET'])) {
+if (!wspStartSession()) {
     $respond(500, ['ok' => false, 'error' => 'session_unavailable']);
 }
-if (empty($_SESSION['wspvars']['usevar']) || empty($_SESSION['wspvars']['userid'])) {
+if (wspActiveUserType() < 1) {
     $respond(401, ['ok' => false, 'error' => 'not_authenticated']);
 }
 

@@ -5,7 +5,9 @@
  * @version 6.8
  * @lastchange 2018-09-17
  */
-session_start();
+
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
 
 if (isset($_REQUEST['fkid']) && trim($_REQUEST['fkid'])!=''):
 	if (is_array($_SESSION['openmedia'])):

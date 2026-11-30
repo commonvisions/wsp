@@ -9,14 +9,17 @@
  * Fixed FTP-based removal of empty folders
  * 
  */
-if (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER']!='') {
-    session_start();
+
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
+
     $wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 	require $wspdir.'/data/include/globalvars.inc.php';
 	require $wspdir.'/data/include/wsplang.inc.php';
-	require $wspdir."/data/include/dbaccess.inc.php";
+	require_once $wspdir."/data/include/dbaccess.inc.php";
 	if (file_exists($wspdir."/data/include/ftpaccess.inc.php")) require $wspdir."/data/include/ftpaccess.inc.php";
-	require $wspdir."/data/include/funcs.inc.php";
+	require_once $wspdir."/data/include/funcs.inc.php";
 	require $wspdir."/data/include/filesystemfuncs.inc.php";
 	require $wspdir."/data/include/errorhandler.inc.php";
 	require $wspdir."/data/include/siteinfo.inc.php";
@@ -25,6 +28,9 @@ if (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER']!='') {
     
     if (intval($_POST['dirid'])>0) {
         $finaldir = str_replace("//", "/", str_replace("//", "/", $_SESSION['fullstructure'][intval($_POST['dirid'])]['folder']));
+        if (wspRequireMediaFolder($finaldir) === rtrim($finaldir, '/')) {
+            wspForbid();
+        }
         // do ftp login
         $ftp = doFTP();
         if ($ftp) {
@@ -32,7 +38,7 @@ if (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER']!='') {
             $foldercontent = @ftp_nlist($ftp, str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['ftpbasedir']."/".$finaldir)));
             if (empty($foldercontent)) {
                 if (@ftp_rmdir($ftp, str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['ftpbasedir']."/".$finaldir)))) {
-                    doSQL("DELETE FROM `wspmedia` WHERE `mediafolder` = '".$finaldir."'");
+                    doSQL("DELETE FROM `wspmedia` WHERE `mediafolder` = '".escapeSQL($finaldir)."'");
                     $result['success'] = true;
                 }
                 else {
@@ -50,7 +56,7 @@ if (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER']!='') {
                 }
                 if ($foldercontent && $removefile==count($foldercontent)) {
                     if (@ftp_rmdir($ftp, str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['ftpbasedir']."/".$finaldir)))) {
-                        doSQL("DELETE FROM `wspmedia` WHERE `mediafolder` = '".$finaldir."'");
+                        doSQL("DELETE FROM `wspmedia` WHERE `mediafolder` = '".escapeSQL($finaldir)."'");
                         $result['success'] = true;
                     }
                     else {
@@ -91,4 +97,3 @@ if (isset($_SERVER['HTTP_REFERER']) && $_SERVER['HTTP_REFERER']!='') {
         }
     }
     echo htmlspecialchars(json_encode($result), ENT_NOQUOTES);
-}

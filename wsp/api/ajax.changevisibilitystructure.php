@@ -5,14 +5,15 @@
  * @version 6.8.1
  */
 
-if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
-	session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
 	$wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 
     require $wspdir.'/data/include/globalvars.inc.php';
     require $wspdir.'/data/include/wsplang.inc.php';
-    require $wspdir."/data/include/dbaccess.inc.php";
-    require $wspdir."/data/include/funcs.inc.php";
+    require_once $wspdir."/data/include/dbaccess.inc.php";
+    require_once $wspdir."/data/include/funcs.inc.php";
     require $wspdir."/data/include/filesystemfuncs.inc.php";
     require $wspdir."/data/include/errorhandler.inc.php";
     require $wspdir."/data/include/siteinfo.inc.php";
@@ -29,6 +30,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
 
     if (isset($_REQUEST['mid'])) {
         $mid = intval($_REQUEST['mid']);
+        wspRequirePageAccess('sitestructure', [$mid]);
         $act_lang = $_REQUEST['language'];
         $vis_sql = "SELECT `visibility`, `denylang` FROM `menu` WHERE `mid` = ".$mid;
         $vis_res = doSQL($vis_sql);
@@ -80,5 +82,3 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
             }
         }
     }
-
-endif;

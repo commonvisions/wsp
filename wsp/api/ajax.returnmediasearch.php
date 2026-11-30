@@ -5,13 +5,14 @@
  * @version 6.8
  */
 
-if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
-	session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
 	$wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 
 	require $wspdir.'/data/include/globalvars.inc.php';
 	require $wspdir.'/data/include/wsplang.inc.php';
-	require $wspdir.'/data/include/funcs.inc.php';
+	require_once $wspdir.'/data/include/funcs.inc.php';
 	require $wspdir."/data/include/errorhandler.inc.php";
 	require $wspdir."/data/include/siteinfo.inc.php";
 
@@ -53,7 +54,7 @@ if (isset($_POST) && isset($_POST['search']) && strlen(trim($_POST['search']))>2
 			endforeach;
 		endif;
 		asort($sortlist);
-		if (isset($_POST) && isset($_POST['display'])): $display = $_POST['display']; else: $display = 'list'; endif;
+		$display = htmlspecialchars((string) ($_POST['display'] ?? 'list'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 		echo "<legend>".returnIntLang('media searched filestructure', true)."</legend>";		
 		echo "<ul id=\"foundfiles\">";
@@ -62,14 +63,14 @@ if (isset($_POST) && isset($_POST['search']) && strlen(trim($_POST['search']))>2
 			echo "<li class='filegrabber ".$display."'>&nbsp;</li>";
 			echo "<li class='fileicon ".$display."'>";
 			if ($resultset[$sk]['thumbnail']!=''):
-				echo "<img src=\"".$resultset[$sk]['thumbnail']."\" class=\"thumb\" onClick=\"showDetails('');\">";
+				echo "<img src=\"".htmlspecialchars($resultset[$sk]['thumbnail'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."\" class=\"thumb\" onClick=\"showDetails('');\">";
 			endif;
 			echo "</li>";
 			echo "<li class='filename ".$display."'>"; //'
 			if ($resultset[$sk]['description']!=''):
-				echo "<em>".$resultset[$sk]['description']."</em>";
+				echo "<em>".htmlspecialchars($resultset[$sk]['description'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</em>";
 			else:
-				echo $sk;
+				echo htmlspecialchars((string) $sk, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 			endif;
 			echo "</li>";
 			echo "<li class='filesize ".$display."'>"; //'
@@ -79,7 +80,7 @@ if (isset($_POST) && isset($_POST['search']) && strlen(trim($_POST['search']))>2
 				$calcsize = ($calcsize/1024);
 				$sf++;
 			endwhile;
-			echo $resultset[$sk]['size']." ".returnIntLang('str px', false)." , ".round($calcsize,0)." ".$fsizes[$sf];
+			echo htmlspecialchars((string) $resultset[$sk]['size'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')." ".returnIntLang('str px', false)." , ".round($calcsize,0)." ".$fsizes[$sf];
 			echo "</li>";
 			echo "<li class='filedate ".$display."'>".date("Y-m-d H:i:s", $resultset[$sk]['lastchange'])."</li>";
 			echo "<li class='fileaction ".$display."'>";
@@ -98,6 +99,5 @@ if (isset($_POST) && isset($_POST['search']) && strlen(trim($_POST['search']))>2
 		echo "<legend>".returnIntLang('media searched filestructure', true)."</legend>";
 		echo "<p>".returnIntLang('mediasearch no results').".</p>";
 	endif;
-endif;
 endif;
 // EOF ?>

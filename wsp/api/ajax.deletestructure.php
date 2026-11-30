@@ -9,20 +9,22 @@
  * 
  */
 
-if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
-	session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
 	$wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 
 	require $wspdir.'/data/include/globalvars.inc.php';
 	require $wspdir.'/data/include/wsplang.inc.php';
-	require $wspdir."/data/include/dbaccess.inc.php";
-	require $wspdir."/data/include/funcs.inc.php";
+	require_once $wspdir."/data/include/dbaccess.inc.php";
+	require_once $wspdir."/data/include/funcs.inc.php";
 	require $wspdir."/data/include/filesystemfuncs.inc.php";
 	require $wspdir."/data/include/errorhandler.inc.php";
 	require $wspdir."/data/include/siteinfo.inc.php";
 
 	if (isset($_REQUEST['mid'])):
 		$mid = intval($_REQUEST['mid']);
+		wspRequirePageAccess('sitestructure', [$mid], true);
 		$sql = "UPDATE `menu` SET `visibility` = 0, `editable` = 0, `trash` = 1 WHERE `mid` = ".intval($mid);
 		$res = doSQL($sql);
 		if ($res['res']):
@@ -94,4 +96,3 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
 			echo "#li_".intval($mid);
 		endif;
 	endif;
-endif;

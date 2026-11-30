@@ -7,14 +7,15 @@
  * @lastchange 2019-01-18
  */
 
-if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
-	session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
+
 	$wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 
     require $wspdir.'/data/include/globalvars.inc.php';
     require $wspdir.'/data/include/wsplang.inc.php';
-    require $wspdir."/data/include/dbaccess.inc.php";
-    require $wspdir."/data/include/funcs.inc.php";
+    require_once $wspdir."/data/include/dbaccess.inc.php";
+    require_once $wspdir."/data/include/funcs.inc.php";
     require $wspdir."/data/include/filesystemfuncs.inc.php";
     require $wspdir."/data/include/errorhandler.inc.php";
     require $wspdir."/data/include/siteinfo.inc.php";
@@ -36,7 +37,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
                 // limit results to allowed contents
                 $c_sql.= " AND c.`mid` IN ('".implode("','", $_SESSION['wspvars']['rights']['contents_array'])."') ";
             endif;
-            $c_sql.= " AND (c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid`) AND (c.`content_lang` = '".trim($_REQUEST['searchlang'])."' OR c.`content_lang` = '')";
+            $c_sql.= " AND (c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid`) AND (c.`content_lang` = '".escapeSQL(trim($_REQUEST['searchlang']))."' OR c.`content_lang` = '')";
         }
         else {
             // search by CONTENT
@@ -45,7 +46,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
                 // limit results to allowed contents
                 $c_sql.= " AND c.`mid` IN ('".implode("','", $_SESSION['wspvars']['rights']['contents_array'])."') ";
             endif;
-            $c_sql.= " AND (c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid`) AND (c.`content_lang` = '".trim($_REQUEST['searchlang'])."' OR c.`content_lang` = ''))";
+            $c_sql.= " AND (c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid`) AND (c.`content_lang` = '".escapeSQL(trim($_REQUEST['searchlang']))."' OR c.`content_lang` = ''))";
         }
         $c_res = doSQL($c_sql);
 
@@ -59,7 +60,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
         // search by CONTENT in globalcontents
         if (intval($_REQUEST['searchval'])==0) {
             $gc_sql = "SELECT id FROM `globalcontent` WHERE ((`valuefield` LIKE '%".escapeSQL(strtolower(trim($_REQUEST['searchval'])))."%') ";
-            $gc_sql.= " AND `trash` = 0 AND (`content_lang` = '".trim($_REQUEST['searchlang'])."' OR c.`content_lang` = ''))";
+            $gc_sql.= " AND `trash` = 0 AND (`content_lang` = '".escapeSQL(trim($_REQUEST['searchlang']))."' OR c.`content_lang` = ''))";
             $gc_res = doSQL($gc_sql);
             if ($gc_res['num']>0):
                 foreach ($gc_res['set'] AS $gcrsk => $gcrsv):
@@ -68,7 +69,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
                         // limit results to allowed contents
                         $c_sql.= " AND `mid` IN ('".implode("','", $_SESSION['wspvars']['rights']['contents_array'])."') ";
                     endif;
-                    $c_sql.= " AND c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid` AND (`content_lang` = '".trim($_REQUEST['searchlang'])."' OR `content_lang` = ''))";
+                    $c_sql.= " AND c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid` AND (`content_lang` = '".escapeSQL(trim($_REQUEST['searchlang']))."' OR `content_lang` = ''))";
                     $c_res = doSQL($c_sql);
                     if ($c_res['num']>0):
                         foreach ($c_res['set'] AS $crsk => $crsv):
@@ -91,7 +92,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
                         // limit results to allowed contents
                         $c_sql.= " AND `mid` IN ('".implode("','", $_SESSION['wspvars']['rights']['contents_array'])."') ";
                     endif;
-                    $c_sql.= " AND c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid` AND (`content_lang` = '".trim($_REQUEST['searchlang'])."' OR `content_lang` = ''))";
+                    $c_sql.= " AND c.`trash` = 0 AND m.`trash` = 0 AND c.`mid` = m.`mid` AND (`content_lang` = '".escapeSQL(trim($_REQUEST['searchlang']))."' OR `content_lang` = ''))";
                     $c_res = doSQL($c_sql);
                     if ($c_res['num']>0) {
                         foreach ($c_res['set'] AS $crsk => $crsv) {
@@ -104,6 +105,11 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
             }
         }
         
+        foreach ($midset as &$pageIds) {
+            $pageIds = array_filter($pageIds, static fn($pageId) => wspCanAccessPages('contents', [(int) $pageId]));
+        }
+        unset($pageIds);
+
         // output
         echo '<table class="tablelist">';
         // if there are found menupoints with CONTENT ID
@@ -135,8 +141,8 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
                     ?>
                     <tr>
                         <td class="tablecell two"><span class="bubblemessage  green " onclick="document.getElementById('editcontentid').value = '<?php echo intval($cd_res['set'][0]['cid']); ?>'; document.getElementById('editcontents').submit();">✎</span></td>
-                        <td class="tablecell two"><?php echo $menudesc; ?></td>
-                        <td class="tablecell two"><?php echo $interpreterdesc.$contentdesc; ?></td>
+                        <td class="tablecell two"><?php echo htmlspecialchars($menudesc ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
+                        <td class="tablecell two"><?php echo htmlspecialchars($interpreterdesc . $contentdesc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
                         <td class="tablecell two"><?php echo returnIntLang('str contentarea')." ".trim($cd_res['set'][0]['content_area']); ?></td>
                     </tr>
                     <?php
@@ -160,7 +166,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
                     if (isset($valuefields['desc']) && trim($valuefields['desc'])!='') {
                         $contentdesc = $valuefields['desc'];
                     }
-                    $id_sql = "SELECT `name` FROM `interpreter` WHERE `guid` = '".trim($cd_res['set'][0]['interpreter_guid'])."'";
+                    $id_sql = "SELECT `name` FROM `interpreter` WHERE `guid` = '".escapeSQL(trim($cd_res['set'][0]['interpreter_guid']))."'";
                     $id_res = doResultSQL($id_sql);
                     if ($id_res!==false && trim($id_res)!='') {
                         $interpreterdesc = trim($id_res)." » ";
@@ -172,8 +178,8 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
                 ?>
                 <tr>
                     <td class="tablecell two"><span class="bubblemessage  green " onclick="document.getElementById('editcontentid').value = '<?php echo intval($cd_res['set'][0]['cid']); ?>'; document.getElementById('editcontents').submit();">✎</span></td>
-                    <td class="tablecell two"><?php echo $menudesc; ?></td>
-                    <td class="tablecell two"><?php echo $interpreterdesc.$contentdesc; ?></td>
+                    <td class="tablecell two"><?php echo htmlspecialchars($menudesc ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
+                    <td class="tablecell two"><?php echo htmlspecialchars($interpreterdesc . $contentdesc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></td>
                     <td class="tablecell two"><?php echo returnIntLang('str contentarea')." ".$cd_res['set'][0]['content_area']; ?></td>
                 </tr>
             <?php 
@@ -188,4 +194,3 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)) {
     else if (isset($_REQUEST['searchval'])) {
         $_SESSION['wspvars']['searchcontent'] = trim($_REQUEST['searchval']);
     }
-}

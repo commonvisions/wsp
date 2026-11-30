@@ -10,21 +10,22 @@
  * fixed bug with empty global contents in adding modal
  */
 
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
 
-if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
-	session_start();
 	$wspdir = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".($_SESSION['wspvars']['wspbasediradd'] ?? "")."/".($_SESSION['wspvars']['wspbasedir'] ?? "")));
 
 	require $wspdir.'/data/include/globalvars.inc.php';
 	require $wspdir.'/data/include/wsplang.inc.php';
-	require $wspdir."/data/include/dbaccess.inc.php";
-	require $wspdir."/data/include/funcs.inc.php";
+	require_once $wspdir."/data/include/dbaccess.inc.php";
+	require_once $wspdir."/data/include/funcs.inc.php";
 	require $wspdir."/data/include/filesystemfuncs.inc.php";
 	require $wspdir."/data/include/errorhandler.inc.php";
 	require $wspdir."/data/include/siteinfo.inc.php";
 	require $wspdir."/data/include/clsinterpreter.inc.php";
 
 if (isset($_POST) && array_key_exists('mid', $_POST) && intval($_POST['mid'])>0):
+        wspRequirePageAccess('contents', [(int) $_POST['mid']], true);
 	// check for selected page if mid is given, otherwise first page of structure
 	if (isset($_SESSION['opencontent']) && intval($_SESSION['opencontent'])>0):
 		$oc_sql = "SELECT `mid` FROM `content` WHERE `cid` = ".intval($_SESSION['opencontent']);
@@ -186,8 +187,6 @@ if (isset($_POST) && array_key_exists('mid', $_POST) && intval($_POST['mid'])>0)
 	<?php endif; ?>
 	<?php endif;
 	endif;
-else:
-	echo "timeout|false";
-endif;
+
 
 // EOF ?>
