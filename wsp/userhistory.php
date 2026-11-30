@@ -7,19 +7,8 @@
  * @lastchange 2019-01-22
  */
 
-/* start session ----------------------------- */
-require_once __DIR__ . '/data/include/requestsecurity.inc.php';
-wspStartSession();
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    wspRejectForeignRequest();
-}
 /* base includes ----------------------------- */
-require ("./data/include/usestat.inc.php");
-require ("./data/include/globalvars.inc.php");
-/* first includes ---------------------------- */
-require ("./data/include/wsplang.inc.php");
-require ("./data/include/dbaccess.inc.php");
-require ("./data/include/funcs.inc.php");
+require ("./data/include/generichead.inc.php");
 /* checkParamVar ----------------------------- */
 
 /* define actual system position ------------- */

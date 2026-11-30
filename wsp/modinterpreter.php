@@ -6,16 +6,8 @@
  * @version GIT
  */
 
-/* start session ----------------------------- */
-session_start();
 /* base includes ----------------------------- */
-require ("./data/include/usestat.inc.php");
-require ("./data/include/globalvars.inc.php");
-/* first includes ---------------------------- */
-require ("./data/include/wsplang.inc.php");
-require ("./data/include/dbaccess.inc.php");
-if (file_exists("./data/include/ftpaccess.inc.php")) require ("./data/include/ftpaccess.inc.php");
-require ("./data/include/funcs.inc.php");
+require ("./data/include/generichead.inc.php");
 require ("./data/include/filesystemfuncs.inc.php");
 /* define actual system position ------------- */
 $_SESSION['wspvars']['lockstat'] = 'modinterpreter';

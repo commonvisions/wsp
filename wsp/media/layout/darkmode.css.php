@@ -81,6 +81,13 @@ outline: 0;
 box-shadow: 0 0 0 .2rem rgba(0,123,255,.25);
 }
 
+input:autofill,
+input:-webkit-autofill-strong-password,
+input:-webkit-autofill-strong-password-viewable,
+input:-webkit-autofill-and-obscured {
+	background-color: #4e3e24;
+	color: #fff;
+}
 
 /* fieldsets */
 
@@ -756,21 +763,8 @@ table.contenttable input[type="checkbox"] {
 	}
 }
 
-#mainmenu li.level0:hover {
-	background: rgba(255,255,255,0.25);
-}
-
-#mainmenu li.basic.level0.active {
-	color: rgb(0,0,0);
-	background: rgba(255,255,255,0.5);
-}
-
-#mainmenu li.level0:hover { 
-	cursor: pointer;
-}
-
 #mainmenu li.level0 ul {
-	background: rgba(255, 255, 255, 0.4);
+	background: rgba(255, 255, 255, 0.1);
 }
 
 #mainmenu li ul {

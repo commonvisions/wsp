@@ -9,19 +9,8 @@
  * 
  */
 
-/* start session ----------------------------- */
-require_once __DIR__ . '/data/include/requestsecurity.inc.php';
-wspStartSession();
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    wspRejectForeignRequest();
-}
 /* base includes ----------------------------- */
-require ("./data/include/usestat.inc.php");
-require ("./data/include/globalvars.inc.php");
-/* first includes ---------------------------- */
-require ("./data/include/wsplang.inc.php");
-require ("./data/include/dbaccess.inc.php");
-require ("./data/include/funcs.inc.php");
+require ("./data/include/generichead.inc.php");
 /* checkParamVar ----------------------------- */
 
 /* define actual system position ------------- */
@@ -57,7 +46,14 @@ include ("./data/include/wspmenu.inc.php");
 ?>
 
 <div id="contentholder">
-	<fieldset class="text"><h1><?php echo returnIntLang('loginstat headline'); ?></h1></fieldset>
+	<div class="card">
+		<div class="card-header breadcrumb">
+			<h1><?php echo implode(' » ', [
+					returnIntLang('menu user', true),
+					returnIntLang('loginstat headline')
+			]); ?></h1>
+		</div>
+	</div>
 	<fieldset>
 		<legend><strong><?php echo returnIntLang('loginstat servertime'); ?> <?php echo date("Y-m-d H:i:s"); ?></strong></legend>
 	<form action="<?php echo $_SERVER['PHP_SELF']; ?>" method="post" name="setfreeform" id="setfreeform">

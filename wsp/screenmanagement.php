@@ -6,16 +6,8 @@
  * @version 6.11
  */
 
-/* start session ----------------------------- */
-session_start();
 /* base includes ----------------------------- */
-require ("./data/include/usestat.inc.php");
-require ("./data/include/globalvars.inc.php");
-/* first includes ---------------------------- */
-require ("./data/include/wsplang.inc.php");
-require ("./data/include/dbaccess.inc.php");
-if (file_exists("./data/include/ftpaccess.inc.php")) require ("./data/include/ftpaccess.inc.php");
-require ("./data/include/funcs.inc.php");
+require ("./data/include/generichead.inc.php");
 require ("./data/include/filesystemfuncs.inc.php");
 /* checkParamVar ----------------------------- */
 $op = checkParamVar('op', '');

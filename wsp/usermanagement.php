@@ -172,9 +172,13 @@ include ("data/include/wspmenu.inc.php");
 ?>
 
 <div id="contentholder">
-	<div class="breadcrumb">
-		<h1><?php echo returnIntLang('menu user'); ?></h1>
-		<h1><?php echo returnIntLang('usermanagement headline'); ?></h1>
+	<div class="card">
+		<div class="card-header breadcrumb">
+			<h1><?php echo implode(' » ', [
+					returnIntLang('menu user', true),
+					returnIntLang('usermanagement headline')
+			]); ?></h1>
+		</div>
 	</div>
 	<?php if ($_SESSION['wspvars']['usertype']==1):
 	

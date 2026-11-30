@@ -79,9 +79,13 @@ include ("data/include/wspmenu.inc.php");
 ?>
 
 <div id="contentholder">
-	<div class="breadcrumb">
-		<h1><?php echo returnIntLang('menu user'); ?></h1>
-		<h1><?php echo returnIntLang('selfmanagement headline'); ?></h1>
+	<div class="card">
+		<div class="card-header breadcrumb">
+			<h1><?php echo implode(' » ', [
+					returnIntLang('menu user', true),
+					returnIntLang('selfmanagement headline')
+			]); ?></h1>
+		</div>
 	</div>
 	<div class="card">
 		<div class="card-header">
