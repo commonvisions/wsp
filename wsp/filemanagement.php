@@ -609,11 +609,84 @@ $sysequal = (intval($filecount) == $m_res['num']);
 		<input type="_hidden" id="keypress" value="" />
 		<input type="_hidden" id="activelist" value="/media/<?php echo $mediafolder; ?>/" />
 	</fieldset>
-	<?php 
-    
+
+		<div class="row">
+			<div class="col-8">
+				<div class="card">
+					<div class="card-header">
+						<?php echo cardOpenerCloser(returnIntLang('media uploadprefs', true), 'mediaprefs'); ?>
+					</div>
+					<div class="card-body" id="mediaprefs">
+						<div class="row">
+							<div class="col">
+								<label class="d-inline">
+									<?php echo returnIntLang('media autoscale', true); ?>
+									<div class="input-group">
+										<input id="autoscale" name="autoscale" onchange="updateUpload(document.getElementById('activeupload').value);" value="<?php echo $prescale; ?>" class="form-control" />
+										<div class="input-group-append">
+											<span class="input-group-text" id="basic-addon2">px x px</span>
+										</div>
+									</div>
+								</label>
+							</div>
+							<div class="col">
+								<label class="d-inline">
+									<?php echo returnIntLang('media preview size', true); ?>
+									<div class="input-group">
+										<input id="autoscale" name="autoscale" onchange="updateUpload(document.getElementById('activeupload').value);" value="<?php echo $prescale; ?>" class="form-control" />
+										<div class="input-group-append">
+											<span class="input-group-text" id="basic-addon2">px x px</span>
+										</div>
+									</div>
+								</label>
+							</div>
+							<?php if ($_SESSION['wspvars']['upload']['thumbs'] ?? false) { ?>
+								<div class="col">
+									<label class="d-inline">
+										<?php echo returnIntLang('media thumbnail size', true); ?>
+										<div class="input-group">
+											<input id="thumbsize" name="thumbsize" onchange="updateUpload(document.getElementById('activeupload').value);" value="<?php echo $thumbsize; ?>" class="form-control" />
+											<div class="input-group-append">
+												<span class="input-group-text" id="basic-addon2">px</span>
+											</div>
+										</div>
+									</label>
+								</div>
+							<?php $thumbsize = true; } ?>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-4">
+				<div class="card">
+					<div class="card-header">
+						<?php echo cardOpenerCloser(returnIntLang('media displayprefs', true), 'displayprefs'); ?>
+					</div>
+					<div class="card-body" id="displayprefs">
+						<div class="row">
+							<div class="col-12">
+								<div class="custom-control custom-switch">
+									<input type="checkbox" class="custom-control-input" id="mediatable-view" role="switch" aria-controls="mediatable">
+									<label class="custom-control-label" for="mediatable-view">Tabellenansicht</label>
+								</div>
+							</div>
+							<div class="col-12">
+								<div class="custom-control custom-switch">
+									<input type="checkbox" checked class="custom-control-input" id="preview-view" role="switch" aria-controls="mediatable">
+									<label class="custom-control-label" for="preview-view">Vorschaubild</label>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				
+			</div>
+		</div>
+
+	<?php
     $autoscale = false;
     $thumbsize = false;
-    
+
     if(array_key_exists('wspvars', $_SESSION) && array_key_exists('upload', $_SESSION['wspvars']) && ((array_key_exists('scale', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['scale']) || (array_key_exists('thumbs', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['thumbs']) || (array_key_exists('preview', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['preview']))): ?>
 		<fieldset id="uploadprefs">
 			<legend><?php echo returnIntLang('media uploadprefs', true); ?></legend>
@@ -634,7 +707,7 @@ $sysequal = (intval($filecount) == $m_res['num']);
 					<td class="tablecell two"><input  id="autoscale" name="autoscale" onchange="updateUpload(document.getElementById('activeupload').value);" value="<?php echo $prescale; ?>" style="width: 10em;" /> PX x PX</td>
 					<?php 
                     
-                    $autoscale = true;
+                    $preview = true;
                     endif; ?>
                     
 					<?php if(array_key_exists('wspvars', $_SESSION) && array_key_exists('upload', $_SESSION['wspvars']) && ((array_key_exists('thumbs', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['thumbs']))): ?>
@@ -722,6 +795,10 @@ $mediaListFolder = '/media/' . $mediafolder . '/' . trim($path, '/');
 const mediaTable = $('#mediatable');
 const mediaTableError = $('#mediatable-error');
 
+$('#mediatable-view').on('change', function () {
+	mediaTable.toggleClass('mediablocks', !this.checked).toggleClass('mediatable', this.checked);
+}).triggerHandler('change');
+
 let currentMediaFolder = mediaTable.attr('data-folder');
 let requestedMediaFolder = currentMediaFolder;
 const mediaDataTable = mediaTable.DataTable({
@@ -739,7 +816,7 @@ const mediaDataTable = mediaTable.DataTable({
 					if (listing.parent) {
 						rows.unshift({
 							type: 0,
-							name: 'Eine Ebene nach oben',
+							name: 'Nach oben',
 							target: listing.parent,
 							size: null,
 							modified: null
@@ -796,15 +873,16 @@ const mediaDataTable = mediaTable.DataTable({
 		},
 		{
 			data: 'name',
-			className: 'name',
+			className: 'name text-center',
 			render: $.fn.dataTable.render.text(),
 			createdCell: function (cell, name, entry) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 if (entry.isFolder || entry.type === 0) {
-                    button.className = 'media-folder-open btn btn-dark btn-sm';
+                    button.className = 'media-folder-open btn btn-dark text-truncate font-normalize ';
                 } else {
-                    button.className = 'media-file-open btn btn-sm';
+                    button.className = 'media-file-open btn text-truncate font-normalize w-100 d-block';
+                    button.title = name;
                 }
                 button.textContent = name;
                 cell.replaceChildren(button);
@@ -814,9 +892,15 @@ const mediaDataTable = mediaTable.DataTable({
 			data: 'size',
 			className: 'size',
 			defaultContent: '',
-			render: (size, type, entry) => type === 'display' && size !== null
-				? size + (entry.isFolder ? (size === 1 ? ' Datei' : ' Dateien') : ' B')
-				: size
+			render: function (size, type, entry) {
+				if (type !== 'display' || size === null) {
+					return size;
+				}
+				if (entry.isFolder) {
+					return size + (size === 1 ? ' Datei' : ' Dateien');
+				}
+				return entry.sizeFormatted ?? (size + ' B');
+			}
 		},
 		{
 			data: 'modified',

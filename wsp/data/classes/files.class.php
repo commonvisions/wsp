@@ -6,7 +6,8 @@ class wspFiles
 
     /**
      * List the immediate entries in a folder beneath the installation's /media.
-     * File sizes are in bytes. Folder sizes count only direct files.
+     * File sizes are in bytes, with a formatted label in sizeFormatted.
+     * Folder sizes count only direct files.
      * Modification times are Unix timestamps in seconds.
      * The type is the alphabetical folder ID, or the last folder ID plus two for files.
      * Pass folder or files to return only that branch.
@@ -100,13 +101,17 @@ class wspFiles
 
             $size = $isFolder ? $this->countFiles($resolvedPath) : @filesize($resolvedPath);
             $modified = @filemtime($resolvedPath);
-            $entries[$entryBranch][] = [
+            $entry = [
                 'name' => $name,
                 'path' => $resolvedPath,
                 'type' => $isFolder ? $folderId : null,
                 'size' => $size === false ? null : $size,
                 'modified' => $modified === false ? null : $modified,
             ];
+            if (!$isFolder) {
+                $entry['sizeFormatted'] = $size === false ? null : $this->formatFileSize($size);
+            }
+            $entries[$entryBranch][] = $entry;
         }
 
         foreach (array_keys($entries['files'] ?? []) as $index) {
@@ -114,6 +119,19 @@ class wspFiles
         }
 
         return json_encode($entries, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+    }
+
+    private function formatFileSize(int $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $size = $bytes;
+        $unit = 0;
+        while ($size >= 1024 && $unit < count($units) - 1) {
+            $size /= 1024;
+            $unit++;
+        }
+
+        return number_format($size, $unit === 0 ? 0 : 1, ',', '') . ' ' . $units[$unit];
     }
 
     private function isInsideMedia(string $path, string $mediaRoot): bool
