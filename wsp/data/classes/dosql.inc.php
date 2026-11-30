@@ -49,8 +49,16 @@ if (!class_exists('doSQL')) {
             } catch (Exception $exception) {
                 $set['err'] = $exception;
                 if (function_exists('addWSPMsg')) {
-                    addWSPMsg('errormsg', '<p>' . nl2br($statement) . '</p>');
-                    addWSPMsg('errormsg', '<p>' . nl2br($exception->getMessage()) . '</p>');
+                    $message = '<p>Die Datenbankabfrage ist fehlgeschlagen.</p>';
+                    $user = $_SESSION['wspvars'] ?? [];
+                    if ((int) ($user['usertype'] ?? 0) === 1
+                        && (int) ($user['userid'] ?? 0) > 0
+                        && !empty($user['usevar'])) {
+                        $message .= '<pre>' . htmlspecialchars($statement, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                            . '</pre><p>' . nl2br(htmlspecialchars($exception->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
+                            . '</p>';
+                    }
+                    addWSPMsg('errormsg', $message);
                 }
                 return $set;
             }
