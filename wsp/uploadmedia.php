@@ -129,8 +129,8 @@ class qqFileUploader {
         if ($size > $this->sizeLimit) return array('error' => returnIntLang('upload file is too large', false));
         
         $pathinfo = pathinfo($this->file->getName());
-        $filename = removeSpecialChar($pathinfo['filename']);
-        $ext = strtolower($pathinfo['extension']);
+        $filename = str_replace('.', '-', removeSpecialChar($pathinfo['filename'] ?? ''));
+        $ext = strtolower($pathinfo['extension'] ?? '');
 
 		$uploadFtpTmbDirectory = '';
 		$uploadFtpOrgDirectory = '';
@@ -167,7 +167,9 @@ class qqFileUploader {
 	    }
         
         // check for right extensions
-        if($this->allowedExtensions && !in_array(strtolower($ext), $this->allowedExtensions) && !count($this->allowedExtensions)>0) {
+        if (!preg_match('/\A[a-z0-9]{1,16}\z/', $ext)
+            || preg_match('/\A(?:php[0-9]*|pht(?:ml)?|phar|phps|inc|cgi|fcgi|pl|py|rb|sh|shtml|shtm|asp|aspx|jsp|jspx|cer|asa|ini|conf|config)\z/', $ext)
+            || ($this->allowedExtensions && !in_array($ext, $this->allowedExtensions, true))) {
             $exts = implode(', ', $this->allowedExtensions);
 			return array('error' => sprintf(returnIntLang('upload file with invalid extension <strong>%s</strong>', false), $exts));
         }
@@ -413,13 +415,19 @@ class qqFileUploader {
 }
 
 // list of valid extensions, ex. array("jpeg", "xml", "bmp")
-$allowedExtensions = explode(";", $_SESSION['wspvars']['upload']['extensions']);
+$target = $_REQUEST['targetfolder'] ?? null;
+$mediaType = $_SESSION['wspvars']['upload']['basetarget'] ?? '';
+if (!is_string($target) || wspRequireMediaFolder($target) !== '/media/' . $mediaType) {
+    wspForbid();
+}
+$_REQUEST['mediafolder'] = $mediaType;
+$allowedExtensions = array_values(array_filter(explode(';', $_SESSION['wspvars']['upload']['extensions'] ?? '')));
 // max file size in bytes
 // $sizeLimit = 10 * 1024 * 1024;
 $sizeLimit = intval(ini_get('post_max_size') ?? 1) * 1024 * 1024;
 // init uploader
 $uploader = new qqFileUploader($allowedExtensions, $sizeLimit);
 // handleUpload to given uid ...
-$result = $uploader->handleUpload($_REQUEST['targetfolder'], $_SESSION['wspvars']['overwriteuploads']);
+$result = $uploader->handleUpload($target, $_SESSION['wspvars']['overwriteuploads']);
 // to pass data through iframe you will need to encode all html tags
 echo htmlspecialchars(json_encode($result), ENT_NOQUOTES);

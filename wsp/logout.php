@@ -5,7 +5,11 @@
  * @version GIT
  */
 
-session_start();
+require_once __DIR__ . '/data/include/requestsecurity.inc.php';
+wspStartSession();
+if (!empty($_SESSION['wspvars']['usevar'])) {
+    wspRejectForeignRequest();
+}
 require ("./data/include/usestat.inc.php");
 require ("./data/include/globalvars.inc.php");
 if (isset($_SESSION['wspvars']['wspbasedir']) && isset($_SESSION['wspvars']['usevar']) && trim($_SESSION['wspvars']['usevar'])!=''):
@@ -22,7 +26,16 @@ if (isset($_SESSION['wspvars']['wspbasedir']) && isset($_SESSION['wspvars']['use
 	// remove user from login-table
 endif;
 // destroy session and redirect
-session_regenerate_id(FALSE);
+$cookie = session_get_cookie_params();
+setcookie(session_name(), '', [
+    'expires' => time() - 3600,
+    'path' => $cookie['path'],
+    'domain' => $cookie['domain'],
+    'secure' => $cookie['secure'],
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+$_SESSION = [];
 session_destroy();
-header("location: ./index.php?logout");
+header("location: ./index.php");
 // EOF ?>

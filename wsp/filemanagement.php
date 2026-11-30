@@ -411,7 +411,12 @@ if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "500x500"; endif;
 	
 	function setFileDesc(fileFieldId) {
 		document.getElementById('savefiledesc').value = $('#'+fileFieldId+'_descname').text();
-		document.getElementById(fileFieldId+'_descname').innerHTML = '<input type="text" name="newfiledesc" id="'+fileFieldId+'_newfiledesc" value="'+ $('#'+fileFieldId+'_descname').text()+'" onBlur="setNewFileDesc(\''+fileFieldId+'\');" />';
+		const editor = document.createElement('input');
+		editor.type = 'text';
+		editor.name = 'newfiledesc';
+		editor.id = fileFieldId + '_newfiledesc';
+		editor.value = document.getElementById('savefiledesc').value;
+		document.getElementById(fileFieldId + '_descname').replaceChildren(editor);
 		document.getElementById(fileFieldId+'_newfiledesc').focus();
 		}
 	

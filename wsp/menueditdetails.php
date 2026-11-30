@@ -215,8 +215,8 @@ if ($op=='save'):
         if (isset($_POST['pluginconfig']['filename']) && isset($_POST['pluginconfig']['description']) && isset($_POST['pluginconfig']['fromtable']) && isset($_POST['pluginconfig']['where'])) {
             // create a new temporary database connect if connection data is set
             if ((isset($_POST['pluginconfig']['dbhost']) && trim($_POST['pluginconfig']['dbhost'])!='') && (isset($_POST['pluginconfig']['dbuser']) && trim($_POST['pluginconfig']['dbuser'])!='') && (isset($_POST['pluginconfig']['dbpass']) && trim($_POST['pluginconfig']['dbpass'])!='') && (isset($_POST['pluginconfig']['dbname']) && trim($_POST['pluginconfig']['dbname'])!='')) {
-                mysqli_close($_SESSION['wspvars']['db']);
-                $_SESSION['wspvars']['db'] = new mysqli(trim($_POST['pluginconfig']['dbhost']), trim($_POST['pluginconfig']['dbuser']), trim($_POST['pluginconfig']['dbpass']), trim($_POST['pluginconfig']['dbname']));
+                mysqli_close($GLOBALS['wspDatabaseConnection']);
+                $GLOBALS['wspDatabaseConnection'] = new mysqli(trim($_POST['pluginconfig']['dbhost']), trim($_POST['pluginconfig']['dbuser']), trim($_POST['pluginconfig']['dbpass']), trim($_POST['pluginconfig']['dbname']));
                 $tmpdb = true;
             }
             $plugincontent_sql = "SELECT `".trim($_POST['pluginconfig']['identifier'])."`, `".trim($_POST['pluginconfig']['filename'])."` AS filename, `".trim($_POST['pluginconfig']['description'])."` AS description FROM `" . escapeSQL($_POST['pluginconfig']['dbname'] ?? DB_NAME) . "`.`" . escapeSQL($_POST['pluginconfig']['fromtable']) . "`";
@@ -228,8 +228,8 @@ if ($op=='save'):
             }
             $plugincontent_res = doSQL(escapeSQL($plugincontent_sql));            
             if (isset($tmpdb) && $tmpdb===true) {
-                mysqli_close($_SESSION['wspvars']['db']);
-                $_SESSION['wspvars']['db'] = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+                mysqli_close($GLOBALS['wspDatabaseConnection']);
+                $GLOBALS['wspDatabaseConnection'] = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
                 unset($tmpdb);
             }
             if ($plugincontent_res['num']>0) {

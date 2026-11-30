@@ -10,7 +10,11 @@
  */
 
 /* start session ----------------------------- */
-session_start();
+require_once __DIR__ . '/data/include/requestsecurity.inc.php';
+wspStartSession();
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    wspRejectForeignRequest();
+}
 /* base includes ----------------------------- */
 require ("./data/include/usestat.inc.php");
 require ("./data/include/globalvars.inc.php");
@@ -29,6 +33,10 @@ $_SESSION['wspvars']['fposcheck'] = false;
 $_SESSION['wspvars']['preventleave'] = false;
 /* second includes --------------------------- */
 require ("./data/include/checkuser.inc.php");
+if ((int) ($_SESSION['wspvars']['usertype'] ?? 0) !== 1) {
+    http_response_code(403);
+    exit;
+}
 require ("./data/include/errorhandler.inc.php");
 require ("./data/include/siteinfo.inc.php");
 /* define page specific vars ----------------- */

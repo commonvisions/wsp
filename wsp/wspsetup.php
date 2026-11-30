@@ -6,9 +6,18 @@
  * @lastchange 2011-09-02
  */
 
-session_start();
+if (is_file(__DIR__ . '/data/include/dbaccess.inc.php')) {
+    http_response_code(404);
+    exit;
+}
 
-error_reporting(E_ALL); ini_set("display_errors", 1);
+require_once __DIR__ . '/data/include/requestsecurity.inc.php';
+wspStartSession();
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    wspRejectForeignRequest();
+}
+
+ini_set("display_errors", "0");
 if (phpversion()>5): date_default_timezone_set('Europe/Berlin'); endif;
 include('./data/include/funcs.inc.php');
 
@@ -24,9 +33,9 @@ $lang = array('de' =>
 		)
 	);
 
-$wspvars['installuri'] = 'http://update.wsp-server.info/wsp';
-$wspvars['installfiles'] = 'http://update.wsp-server.info/wsp';
-$wspvars['installdatabase'] = 'http://update.wsp-server.info/updater';
+$wspvars['installuri'] = 'https://update.wsp-server.info/wsp';
+$wspvars['installfiles'] = 'https://update.wsp-server.info/wsp';
+$wspvars['installdatabase'] = 'https://update.wsp-server.info/updater';
 $wspvars['installkey'] = 'ahfsa9r278rtSNDKJaou387zrfsdfchizqrw';
 
 if (!(array_key_exists('wspvars', $_SESSION))): $_SESSION['wspvars'] = array(); endif;
@@ -1674,7 +1683,7 @@ function updateStat(field, width, text) {
 		`rid` int(11) NOT NULL auto_increment,
 		`usertype` enum('admin','user') NOT NULL default 'user',
 		`user` varchar(16) NOT NULL default '',
-		`pass` varchar(50) NOT NULL default '',
+		`pass` varchar(255) NOT NULL default '',
 		`realname` varchar(200) NOT NULL default '',
 		`realmail` varchar(200) NOT NULL default '',
 		`realposition` varchar(100) NOT NULL default '',
@@ -1687,7 +1696,7 @@ function updateStat(field, width, text) {
 	$sql = "INSERT INTO `restrictions` SET 
 		`usertype` = 'admin',
 		`user` = '".escapeSQL($_SESSION['adminuser'])."',
-		`pass` = '".md5($_SESSION['adminpass'])."',
+		`pass` = '".wspHashPassword($_SESSION['adminpass'])."',
 		`realname` = '".escapeSQL($_SESSION['adminrealname'])."',
 		`realmail` = '".escapeSQL($_SESSION['adminmail'])."',
 		`realposition` = 'admin',
@@ -1958,8 +1967,8 @@ DEFINE('WSP_FTPPASS', '".$_SESSION['ftppass']."');
  * @version 2.0
  * @lastchange ".date("Y-m-d")."
  */
-\$_SESSION['wspvars']['dbcon'] = @mysql_connect('".$_SESSION['dbhost']."','".$_SESSION['dbuser']."','".$_SESSION['dbpass']."');
-\$_SESSION['wspvars']['dbaccess'] = @mysql_select_db('".$_SESSION['dbname']."', \$_SESSION['wspvars']['dbcon']);
+\$dbConnectionOptions = @mysql_connect('".$_SESSION['dbhost']."','".$_SESSION['dbuser']."','".$_SESSION['dbpass']."');
+@mysql_select_db('".$_SESSION['dbname']."', \$dbConnectionOptions);
 
 DEFINE('WSP_DBHOST', '".$_SESSION['dbhost']."');
 DEFINE('WSP_DBNAME', '".$_SESSION['dbname']."');

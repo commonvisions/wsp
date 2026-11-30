@@ -8,7 +8,11 @@
  */
 
 /* start session ----------------------------- */
-session_start();
+require_once __DIR__ . '/data/include/requestsecurity.inc.php';
+wspStartSession();
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    wspRejectForeignRequest();
+}
 /* base includes ----------------------------- */
 require ("data/include/usestat.inc.php");
 require ("data/include/globalvars.inc.php");
@@ -25,6 +29,10 @@ $_SESSION['wspvars']['fposcheck'] = true;
 
 /* second includes --------------------------- */
 require ($_SERVER['DOCUMENT_ROOT']."/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/data/include/checkuser.inc.php");
+if ((int) ($_SESSION['wspvars']['usertype'] ?? 0) !== 1) {
+    http_response_code(403);
+    exit;
+}
 require ($_SERVER['DOCUMENT_ROOT']."/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/data/include/errorhandler.inc.php");
 require ($_SERVER['DOCUMENT_ROOT']."/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/data/include/siteinfo.inc.php");
 /* define page specific vars ----------------- */
@@ -38,13 +46,13 @@ if (isset($_POST['transformlang']) && in_array(trim($_POST['transformlang']), $w
 			addWSPMsg("errormsg", "<p>".returnIntLang('localisation confirm with admin pass', true)."</p>");
 			$break = true;
 		else:
-			$admincheck_sql = "SELECT `rid` FROM `restrictions` WHERE `rid` = ".$_SESSION['wspvars']['userid']." AND `usertype` = '1' AND `pass` = '".md5(trim($_POST['adminpass']))."'";
+			$admincheck_sql = "SELECT `pass` FROM `restrictions` WHERE `rid` = ".$_SESSION['wspvars']['userid']." AND `usertype` = '1'";
 			$admincheck_res = doSQL($admincheck_sql);
-			if ($admincheck_res['num']==1):
-				$sql = "UPDATE `content` SET `visibility` = 0, `trash` = 1 WHERE `content_lang` = '".$_POST['transformlang']."'";
+			if ($admincheck_res['num'] === 1 && wspVerifyPassword(trim($_POST['adminpass']), $admincheck_res['set'][0]['pass'])):
+				$sql = "UPDATE `content` SET `visibility` = 0, `trash` = 1 WHERE `content_lang` = '".escapeSQL($_POST['transformlang'])."'";
                 $res = doSQL($sql);
 				if ($res['res']):
-					addWSPMsg("noticemsg", "<p>Die Inhalte [".$_POST['transformlang']."] wurden gel&ouml;scht.</p>");
+					addWSPMsg("noticemsg", "<p>Die Inhalte [".escapeSQL($_POST['transformlang'])."] wurden gel&ouml;scht.</p>");
 				else:
 					addWSPMsg("errormsg", "<p>".returnIntLang('localisation error overwriting contents', true)."</p>");
 					$break = true;
@@ -57,29 +65,29 @@ if (isset($_POST['transformlang']) && in_array(trim($_POST['transformlang']), $w
 	endif;
 	if (!$break):
 		if (intval($_POST['contentarea'])==0):
-			$content_sql = "SELECT * FROM `content` WHERE `trash` = 0 && `content_lang` = '".$_POST['transformfrom']."' ORDER BY `cid`";
+			$content_sql = "SELECT * FROM `content` WHERE `trash` = 0 && `content_lang` = '".escapeSQL($_POST['transformfrom'])."' ORDER BY `cid`";
 			$content_res = doSQL($content_sql);
             $content_num = $content_res['num'];
 		elseif (intval($_POST['includesubs'])==0):
-			$content_sql = "SELECT * FROM `content` WHERE `trash` = 0 && `mid` = ".intval($_POST['contentarea'])." && `content_lang` = '".$_POST['transformfrom']."' ORDER BY `cid`";
+			$content_sql = "SELECT * FROM `content` WHERE `trash` = 0 && `mid` = ".intval($_POST['contentarea'])." && `content_lang` = '".escapeSQL($_POST['transformfrom'])."' ORDER BY `cid`";
 			$content_res = doSQL($content_sql);
             $content_num = $content_res['num'];
 		else:
 			$midarray = returnIDRoot(intval($_POST['contentarea']), array(intval($_POST['contentarea'])));
-			$content_sql = "SELECT * FROM `content` WHERE `trash` = 0 && `mid` IN ('".implode("','", $midarray)."') && `content_lang` = '".$_POST['transformfrom']."' ORDER BY `cid`";
+			$content_sql = "SELECT * FROM `content` WHERE `trash` = 0 && `mid` IN ('".implode("','", $midarray)."') && `content_lang` = '".escapeSQL($_POST['transformfrom'])."' ORDER BY `cid`";
 			$content_res = doSQL($content_sql);
             $content_num = $content_res['num'];
 		endif;
 		if ($content_num>0):
 			$sqlstat = 0;
             foreach ($content_res['set'] AS $cresk => $cresv) {
-				$sql = "INSERT INTO `content` (`mid`, `globalcontent_id`, `connected`, `content_area`, `content_lang`, `position`, `visibility`, `showday`, `showtime`, `sid`, `valuefields`, `xajaxfuncnames`, `lastchange`, `interpreter_guid`, `trash`, `container`, `containerclass`, `containeranchor`, `displayclass`) VALUES (".intval($cresv['mid']).", ".intval($cresv['globalcontent_id']).", ".intval($cresv['connected']).", ".intval($cresv['content_area']).", '".trim($_POST['transformlang'])."', ".intval($cresv['position']).", ".intval($cresv['visibility']).", '".escapeSQL(trim($cresv['showday']))."', '".escapeSQL(trim($cresv['showtime']))."', ".intval($cresv['sid']).", '".escapeSQL(trim($cresv['valuefields']))."', '".escapeSQL(trim($cresv['xajaxfuncnames']))."', '".time()."', '".trim($cresv['interpreter_guid'])."', 0, '".escapeSQL(trim($cresv['container']))."', '".escapeSQL(trim($cresv['containerclass']))."', '".escapeSQL(trim($cresv['containeranchor']))."', '".escapeSQL(trim($cresv['displayclass']))."')";
+				$sql = "INSERT INTO `content` (`mid`, `globalcontent_id`, `connected`, `content_area`, `content_lang`, `position`, `visibility`, `showday`, `showtime`, `sid`, `valuefields`, `xajaxfuncnames`, `lastchange`, `interpreter_guid`, `trash`, `container`, `containerclass`, `containeranchor`, `displayclass`) VALUES (".intval($cresv['mid']).", ".intval($cresv['globalcontent_id']).", ".intval($cresv['connected']).", ".intval($cresv['content_area']).", '".escapeSQL(trim($_POST['transformlang']))."', ".intval($cresv['position']).", ".intval($cresv['visibility']).", '".escapeSQL(trim($cresv['showday']))."', '".escapeSQL(trim($cresv['showtime']))."', ".intval($cresv['sid']).", '".escapeSQL(trim($cresv['valuefields']))."', '".escapeSQL(trim($cresv['xajaxfuncnames']))."', '".time()."', '".trim($cresv['interpreter_guid'])."', 0, '".escapeSQL(trim($cresv['container']))."', '".escapeSQL(trim($cresv['containerclass']))."', '".escapeSQL(trim($cresv['containeranchor']))."', '".escapeSQL(trim($cresv['displayclass']))."')";
 				$res = doSQL($sql);
                 if ($res['res']):
 					$sqlstat++;
 				endif;
 			}
-			addWSPMsg("noticemsg", "<p>".$sqlstat." Inhalte [".$_POST['transformfrom']."] wurden in die neue Sprache [".$_POST['transformlang']."] &uuml;bertragen.</p>");
+			addWSPMsg("noticemsg", "<p>".$sqlstat." Inhalte [".escapeSQL($_POST['transformfrom'])."] wurden in die neue Sprache [".escapeSQL($_POST['transformlang'])."] &uuml;bertragen.</p>");
 		endif;
 	endif;
 endif;
@@ -88,14 +96,14 @@ if (isset($_POST['freelang']) && trim($_POST['freelang'])!="de"):
 	if (trim($_POST['adminpass'])==""):
 		addWSPMsg("errormsg", "<p>".returnIntLang('localisation confirm with admin pass', true)."</p>");
 	else:
-		$admincheck_sql = "SELECT `rid` FROM `restrictions` WHERE `rid` = " . (int) $_SESSION['wspvars']['userid'] .
-            " AND `usertype` = '1' AND `pass` = '" . escapeSQL(md5(trim($_POST['adminpass']))) . "'";
+		$admincheck_sql = "SELECT `pass` FROM `restrictions` WHERE `rid` = " . (int) $_SESSION['wspvars']['userid'] .
+            " AND `usertype` = '1'";
 		$admincheck_res = doSQL($admincheck_sql);
-        if ($admincheck_res['num']==1):
-			$sql = "DELETE FROM `content` WHERE `content_lang` = '".$_POST['freelang']."'";
+        if ($admincheck_res['num'] === 1 && wspVerifyPassword(trim($_POST['adminpass']), $admincheck_res['set'][0]['pass'])):
+			$sql = "DELETE FROM `content` WHERE `content_lang` = '".escapeSQL($_POST['freelang'])."'";
             $res = doSQL($sql);
 			if ($res['res']):
-				addWSPMsg('noticemsg', "Die Inhalte [".$_POST['freelang']."] wurden gel&ouml;scht.");
+				addWSPMsg('noticemsg', "Die Inhalte [".escapeSQL($_POST['freelang'])."] wurden gel&ouml;scht.");
 			endif;
 		else:
 			addWSPMsg("errormsg", returnIntLang('localisation confirm with admin pass', true));

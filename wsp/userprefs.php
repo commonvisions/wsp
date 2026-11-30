@@ -36,8 +36,8 @@ if (isset($_POST['self_data'])) {
 		$actuser_sql = "SELECT `pass` FROM `restrictions` WHERE `rid` = ".intval($_SESSION['wspvars']['userid']);
 		$actuser_res = doResultSQL($actuser_sql);
 		if ($actuser_res!==false) {
-            if (md5($_POST['my_act_pass'])==$actuser_res) {
-                $sql = "UPDATE `restrictions` SET `pass` = '".md5($_POST['my_new_pass'])."' WHERE `rid` = ".intval($_SESSION['wspvars']['userid']);
+            if (wspVerifyPassword($_POST['my_act_pass'], $actuser_res) && wspPreparePasswordStorage()) {
+                $sql = "UPDATE `restrictions` SET `pass` = '".wspHashPassword($_POST['my_new_pass'])."' WHERE `rid` = ".intval($_SESSION['wspvars']['userid']);
                 $res = doSQL($sql);
                 if ($res['aff']==1) {
                     addWSPMsg('resultmsg', returnIntLang('usermanagement password succesfully changed', true));

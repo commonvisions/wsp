@@ -23,6 +23,10 @@ $_SESSION['wspvars']['fposcheck'] = false;
 $_SESSION['wspvars']['preventleave'] = false; // tells user, to save data before leaving page
 /* second includes --------------------------- */
 require ("./data/include/checkuser.inc.php");
+if ((int) ($_SESSION['wspvars']['usertype'] ?? 0) !== 1) {
+    http_response_code(403);
+    exit;
+}
 require ("./data/include/errorhandler.inc.php");
 require ("./data/include/siteinfo.inc.php");
 /* define page specific vars ----------------- */
@@ -36,8 +40,8 @@ if (isset($_POST['self_data'])) {
 		$actuser_sql = "SELECT `pass` FROM `restrictions` WHERE `rid` = ".intval($_SESSION['wspvars']['userid']);
 		$actuser_res = doResultSQL($actuser_sql);
 		if ($actuser_res!==false) {
-            if (md5($_POST['my_act_pass'])==$actuser_res) {
-                $sql = "UPDATE `restrictions` SET `pass` = '".md5($_POST['my_new_pass'])."' WHERE `rid` = ".intval($_SESSION['wspvars']['userid']);
+            if (wspVerifyPassword($_POST['my_act_pass'], $actuser_res) && wspPreparePasswordStorage()) {
+                $sql = "UPDATE `restrictions` SET `pass` = '".wspHashPassword($_POST['my_new_pass'])."' WHERE `rid` = ".intval($_SESSION['wspvars']['userid']);
                 $res = doSQL($sql);
                 if ($res['aff']==1) {
                     addWSPMsg('resultmsg', returnIntLang('usermanagement password succesfully changed', true));

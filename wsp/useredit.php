@@ -12,7 +12,11 @@
  */
 
 /* start session ----------------------------- */
-session_start();
+require_once __DIR__ . '/data/include/requestsecurity.inc.php';
+wspStartSession();
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    wspRejectForeignRequest();
+}
 /* base includes ----------------------------- */
 require ("data/include/usestat.inc.php");
 require ("data/include/globalvars.inc.php");
@@ -31,6 +35,10 @@ $_SESSION['wspvars']['fposcheck'] = false;
 $_SESSION['wspvars']['preventleave'] = true;
 /* second includes --------------------------- */
 require ("./data/include/checkuser.inc.php");
+if ((int) ($_SESSION['wspvars']['usertype'] ?? 0) !== 1) {
+    http_response_code(403);
+    exit;
+}
 require ("./data/include/errorhandler.inc.php");
 require ("./data/include/siteinfo.inc.php");
 /* define page specific vars ----------------- */
@@ -134,7 +142,11 @@ if (isset($_POST['user_data']) && ($_POST['change_username']!="") && ($_POST['ch
 
 	// update des passworts
 	if (intval($_POST['change_password'])==1 && trim($_POST['set_newpass'])!="" && strlen(trim($_POST['set_newpass']))>=8):
-		$sql .= " `pass` = '".md5(trim($_POST['set_newpass']))."', ";
+        if (!wspPreparePasswordStorage()) {
+            http_response_code(500);
+            exit;
+        }
+		$sql .= " `pass` = '".wspHashPassword(trim($_POST['set_newpass']))."', ";
 	endif;
 	// update der personendaten
 	$sql .= "`realname` = '".escapeSQL(trim($_POST['change_realname']))."', `realmail` = '".escapeSQL(trim($_POST['change_realmail']))."' ";
@@ -295,7 +307,7 @@ include ("./data/include/wspmenu.inc.php");
 				</tr>
 				<tr>
 					<td class="tablecell two"><?php echo returnIntLang('rights setnewpass'); ?> <input name="change_password" type="hidden" value="0" /><input name="change_password" id="change_password" type="checkbox" value="1" /></td>
-					<td class="tablecell two"><input name="set_newpass" id="set_newpass" type="text" value="<?php echo strtoupper(substr(md5(date("YmdHis")),0,8)); ?>" maxlength="20" class="full" /></td>
+					<td class="tablecell two"><input name="set_newpass" id="set_newpass" type="text" value="<?php echo bin2hex(random_bytes(10)); ?>" maxlength="20" class="full" /></td>
 					<td class="tablecell two"><?php echo returnIntLang('rights setnewpasshint'); ?> <input name="email_password" type="hidden" value="0" /><input name="email_password" id="email_password" type="checkbox" value="1" /></td>
 					<td class="tablecell two">&nbsp;</td>
 				</tr>

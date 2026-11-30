@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array(($_POST['op'] ?? ''), ['pr
 		$structureReport = ['success' => false, 'actions' => [], 'errors' => ['Die Datei wsp/structure.xml wurde nicht gefunden oder kann nicht gelesen werden.']];
 	} else {
 		require_once __DIR__ . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'classes' . DIRECTORY_SEPARATOR . 'dbtools.inc.php';
-		$dbTools = new dbTools($_SESSION['wspvars']['db'] ?? null);
+		$dbTools = new dbTools($GLOBALS['wspDatabaseConnection'] ?? null);
 		$structureXml = file_get_contents($structureFile);
 		if ($_POST['op'] === 'previewstructure') {
 			$structurePreview = $dbTools->previewStructure($structureXml);

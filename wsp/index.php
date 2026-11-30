@@ -9,16 +9,6 @@
 /* base includes ----------------------------- */
 require ("./data/include/generichead.inc.php");
 
-// logout from wsp ---------------------------
-if (isset($_REQUEST['logout'])):
-    setcookie ('wspautologin', 'off', time()-36000, '/'.$_SESSION['wspvars']['wspbasedir'].'/', (isset($_SESSION['wspvars']['siteurl'])?$_SESSION['wspvars']['siteurl']:$_SERVER['HTTP_HOST']), false);
-	session_regenerate_id(FALSE);
-	header('location: index.php');
-	$_SESSION['wspvars']['cookielogin'] = 0;
-	require ("./data/include/usestat.inc.php");
-	require ("./data/include/globalvars.inc.php");
-endif;
-
 // define actual system position -------------
 $_SESSION['wspvars']['lockstat'] = ''; // beschreibt als string, ob hier eine rechte-sperre vorliegt
 $_SESSION['wspvars']['menuposition'] = 'index'; // string mit der aktuellen position fuer backend-auswertung
@@ -50,55 +40,145 @@ if (isset($_GET['disableextended'])):
 	$_SESSION['cookiecheck'] = '';
 endif;
 
-// submit mail login request
-if (isset($_POST['loginmail']) && trim($_POST['loginmail'])!="") {
-	$pass_sql = "SELECT * FROM `restrictions` WHERE `realmail` = '".trim($_POST['loginmail'])."' AND `usertype` != '0'";
-	$pass_res = doSQL($pass_sql);
-	$_SESSION['cookiecheck'] = "pass";
-	if ($pass_res['num']==1) {
-		$newpass = strtoupper(substr(md5($_SERVER['REMOTE_ADDR'].date("Ybsmnds")),0,8));
-		$mail_data = array();
-		$mail_data['mailTo'][] = array($pass_res['set'][0]["realmail"], setUTF8($pass_res['set'][0]["realname"])); 
-		$mail_data['mailCC'][] = array();
-		$mail_data['mailBCC'][] = array();
-		$mail_data['mailFrom'] = array("noreply@".((substr($_SERVER['HTTP_HOST'],0,3)=='www')?str_replace("www.", "", $_SERVER['HTTP_HOST']):$_SERVER['HTTP_HOST']),"WSP");
-		$mail_data['mailReply'] = array("noreply@".((substr($_SERVER['HTTP_HOST'],0,3)=='www')?str_replace("www.", "", $_SERVER['HTTP_HOST']):$_SERVER['HTTP_HOST']),"WSP");
-		$mail_data['mailReturnPath'] = "noreply@".((substr($_SERVER['HTTP_HOST'],0,3)=='www')?str_replace("www.", "", $_SERVER['HTTP_HOST']):$_SERVER['HTTP_HOST']);
-		$mail_data['mailHTML'] = returnIntLang('requestpass new pass for url', false).": ".$_SESSION['wspvars']['wspurl']."/".$_SESSION['wspvars']['wspbasedir']."/<br />".returnIntLang('requestpass new pass username str', false).": ".$pass_res['set'][0]['user']."<br />".returnIntLang('requestpass new pass password str', false).": ".$newpass."<br /><br />".returnIntLang('requestpass new pass requested date', false)." ".date("Y-m-d H:i:s")." ".returnIntLang('requestpass new pass requested ip', false)." ".$_SERVER['REMOTE_ADDR'];
-		$mail_data['mailTXT'] = returnIntLang('requestpass new pass for url', false).": ".$_SESSION['wspvars']['wspurl']."/".$_SESSION['wspvars']['wspbasedir']."/\n".returnIntLang('requestpass new pass username str', false).": ".$pass_res['set'][0]['user']."\n".returnIntLang('requestpass new pass password str', false).": ".$newpass."\n\n".returnIntLang('requestpass new pass requested date', false)." ".date("Y-m-d H:i:s")." ".returnIntLang('requestpass new pass requested ip', false)." ".$_SERVER['REMOTE_ADDR'];
-		$mail_data['mailSubject'] = setUTF8(returnIntLang('requestpass new pass', false)." »".$pass_res['set'][0]["user"]."«");
-		$mail_data['useHTML'] = 1;
-		$updpass = doSQL("UPDATE `restrictions` SET `pass` = '".md5($newpass)."' WHERE `rid` = ".intval($pass_res['set'][0]['rid']));
-        if ($updpass['aff']==1) {
-			if (checkandsendMail($mail_data)) {
-                addWSPMsg('noticemsg', returnIntLang('logindata sent to mail', false));
-            } else {
-                addWSPMsg('errormsg', returnIntLang('logindata could not be sent', false));
+// A reset link expires and becomes invalid as soon as the password changes.
+$resetToken = $_POST['reset_token'] ?? $_GET['reset'] ?? null;
+$resetAccount = null;
+if (is_string($resetToken) && (defined('DB_PASS') && DB_PASS !== '')
+    && preg_match('/\A([1-9][0-9]{0,9})\.([0-9]{10})\.([a-f0-9]{64})\z/', $resetToken, $parts)
+    && (int) $parts[2] >= time()) {
+    $resetId = (int) $parts[1];
+    $account = doSQL("SELECT `pass` FROM `restrictions` WHERE `rid` = $resetId AND `usertype` > 0");
+    if ($account['num'] === 1) {
+        $stored = $account['set'][0]['pass'];
+        $signature = hash_hmac('sha256', "$resetId.{$parts[2]}.$stored", DB_PASS);
+        if (hash_equals($signature, $parts[3])) {
+            $resetAccount = $resetId;
+            $password = $_POST['reset_password'] ?? null;
+            if (is_string($password) && strlen($password) >= 12 && strlen($password) <= 1024
+                && $password === ($_POST['reset_repeat'] ?? null) && wspPreparePasswordStorage()) {
+                $hash = escapeSQL(wspHashPassword($password));
+                $previous = escapeSQL($stored);
+                $changed = doSQL("UPDATE `restrictions` SET `pass` = '$hash' WHERE `rid` = $resetId"
+                    . " AND BINARY `pass` = '$previous' AND `usertype` > 0");
+                if ($changed['aff'] === 1) {
+                    doSQL("DELETE FROM `security` WHERE `userid` = $resetId");
+                    header('Location: index.php', true, 303);
+                    exit;
+                }
             }
-			$_SESSION['cookiecheck'] = "requested";
-		}
-	}
+        }
+    }
+}
+
+if ($resetToken !== null) {
+    header('Referrer-Policy: no-referrer');
+    header('Cache-Control: no-store');
+    if ($resetAccount === null) {
+        http_response_code(400);
+        exit('Der Link ist ungültig oder abgelaufen.');
+    }
+    if (isset($_POST['reset_token'])) {
+        http_response_code(422);
+    }
+    header('Content-Type: text/html; charset=UTF-8');
+    $token = htmlspecialchars($resetToken, ENT_QUOTES, 'UTF-8');
+    ?>
+    <!doctype html>
+    <html lang="de">
+    <meta charset="utf-8">
+    <title>WSP-Passwort zurücksetzen</title>
+    <h1>WSP-Passwort zurücksetzen</h1>
+    <?php if (isset($_POST['reset_token'])): ?>
+        <p>Das Passwort konnte nicht gespeichert werden. Prüfe die Eingaben und versuche es erneut.</p>
+    <?php endif; ?>
+    <form method="post" action="index.php">
+        <input type="hidden" name="reset_token" value="<?= $token ?>">
+        <p><label>Neues Passwort <input type="password" name="reset_password" minlength="12" maxlength="1024" autocomplete="new-password" required></label></p>
+        <p><label>Passwort wiederholen <input type="password" name="reset_repeat" minlength="12" maxlength="1024" autocomplete="new-password" required></label></p>
+        <button type="submit">Passwort speichern</button>
+    </form>
+    </html>
+    <?php
+    exit;
+}
+
+// Give the same response for every address.
+if (isset($_POST['loginmail'])) {
+    $_SESSION['cookiecheck'] = 'requested';
+    $email = $_POST['loginmail'];
+    $configuredUrl = trim((string) ($_SESSION['wspvars']['workspaceurl'] ?? ''));
+    if ($configuredUrl !== '' && !str_contains($configuredUrl, '://')) {
+        $configuredUrl = (wspUsesHttps() ? 'https://' : 'http://') . $configuredUrl;
+    }
+    $base = parse_url($configuredUrl);
+    if (is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL)
+        && (defined('DB_PASS') && DB_PASS !== '') && isset($base['host'], $base['scheme'])
+        && in_array($base['scheme'], ['http', 'https'], true)
+        && time() >= (int) ($_SESSION['wspResetRequestAfter'] ?? 0)) {
+        $_SESSION['wspResetRequestAfter'] = time() + 60;
+        $mail = escapeSQL(trim($email));
+        $account = doSQL("SELECT `rid`, `realmail`, `pass` FROM `restrictions` WHERE `realmail` = '$mail' AND `usertype` > 0");
+        if ($account['num'] === 1) {
+            $user = $account['set'][0];
+            $expires = time() + 900;
+            $payload = $user['rid'] . '.' . $expires;
+            $signature = hash_hmac('sha256', $payload . '.' . $user['pass'], DB_PASS);
+            $link = $base['scheme'] . '://' . $base['host'] . (isset($base['port']) ? ':' . $base['port'] : '')
+                . rtrim($base['path'] ?? '', '/') . '/' . rawurlencode($_SESSION['wspvars']['wspbasedir'])
+                . '/index.php?reset=' . $payload . '.' . $signature;
+            $from = 'noreply@' . $base['host'];
+            checkandsendMail([
+                'mailTo' => [[$user['realmail'], '']],
+                'mailCC' => [],
+                'mailBCC' => [],
+                'mailFrom' => [$from, 'WSP'],
+                'mailReply' => [$from, 'WSP'],
+                'mailReturnPath' => $from,
+                'mailSubject' => 'WSP – Passwort zurücksetzen',
+                'mailTXT' => "Dieser Link zum Zurücksetzen deines WSP-Passworts ist 15 Minuten gültig:\n" . $link,
+                'useHTML' => 0,
+            ]);
+        }
+    }
 }
 
 // DO login
-if (isset($_POST['loginfield']) && $_POST['loginfield']=="go") {
-	// set login failures on first login submit
-	if (!(isset($_SESSION['wspvars']['fails']))) { $_SESSION['wspvars']['fails'] = 0; }
-
-	$login_sql = "SELECT * FROM `restrictions` WHERE `user` = '".escapeSQL($_POST['loginuser'])."' AND `pass` = '".md5($_POST['loginpassword'])."' AND `usertype` != '0'";
+if (($_POST['loginfield'] ?? '') === 'go' && is_string($_POST['loginuser'] ?? null) && is_string($_POST['loginpassword'] ?? null)) {
+    if (time() < (int) ($_SESSION['wspLoginRetryAfter'] ?? 0)) {
+        http_response_code(429);
+        header('Retry-After: ' . ($_SESSION['wspLoginRetryAfter'] - time()));
+        exit('Bitte warte einen Moment und versuche es erneut.');
+    }
+	$login_sql = "SELECT * FROM `restrictions` WHERE `user` = '".escapeSQL($_POST['loginuser'])."' AND `usertype` != '0'";
 	$login_res = doSQL($login_sql);
 
-	if ($login_res['num'] === 1) {
-		$_SESSION['wspvars']['usevar'] = md5($login_res['set'][0]['rid'].$_SERVER['REMOTE_ADDR'].time().$_SERVER['HTTP_USER_AGENT']);
+	if ($login_res['num'] === 1 && wspVerifyPassword($_POST['loginpassword'], $login_res['set'][0]['pass'])) {
+        unset($_SESSION['wspLoginRetryAfter'], $_SESSION['wspLoginFailures']);
+        $previousToken = $_SESSION['wspvars']['usevar'] ?? '';
+        if (is_string($previousToken) && preg_match('/\A[a-f0-9]{32}\z/', $previousToken)) {
+            doSQL("DELETE FROM `security` WHERE `usevar` = '$previousToken'");
+        }
+        if (!session_regenerate_id(true)) {
+            http_response_code(500);
+            exit;
+        }
+        wspUpgradePassword((int) $login_res['set'][0]['rid'], $_POST['loginpassword'], $login_res['set'][0]['pass']);
+		$sessionToken = bin2hex(random_bytes(16));
+		$_SESSION['wspvars']['usevar'] = $sessionToken;
 		$sql = "INSERT INTO `security` SET 
-			`referrer` = '".substr($_SERVER['REMOTE_ADDR'],0,12)."',
+			`referrer` = '".escapeSQL(substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 12))."',
 			`userid` = '".intval($login_res['set'][0]['rid'])."',
 			`timevar` = '".time()."',
 			`usevar` = '" . escapeSQL($_SESSION['wspvars']['usevar']) . "',
 			`logintime` = '".time()."',
 			`position` = 'loginattempt',
-			`useragent` = '".$_SERVER['HTTP_USER_AGENT']."'"; //'
+			`useragent` = '".escapeSQL($_SERVER['HTTP_USER_AGENT'] ?? '')."'"; //'
 		$log = doSQL($sql);
+        if ($log['aff'] !== 1) {
+            unset($_SESSION['wspvars']['usevar']);
+            http_response_code(500);
+            exit;
+        }
         $ftp = false; $ftpt = 0;
 		if (!(isset($_SESSION['wspvars']['ftpusage'])) || (isset($_SESSION['wspvars']['ftpusage']) && $_SESSION['wspvars']['ftpusage']!==false)) {
 			while ($ftp===false && $ftpt<3) {
@@ -146,9 +226,7 @@ if (isset($_POST['loginfield']) && $_POST['loginfield']=="go") {
 			if (intval($createthumbfromimage_last)>=(time()-2592000)) {
                 $_SESSION['wspvars']['createthumbfromimage'] = "checked";
 			}
-			
-			// check for cookie login and set cookie
-			setcookie ('wspautologin', md5($login_res['set'][0]['user'].$login_res['set'][0]['pass']), time()+60*60*24*intval($_SESSION['wspvars']['cookiedays']) , '/'.$_SESSION['wspvars']['wspbasediradd'].'/'.$_SESSION['wspvars']['wspbasedir'].'/', $_SESSION['wspvars']['workspaceurl'], false);
+
 			$loginindex = true;
 			// do checkuser
 			ftp_close($ftp);
@@ -184,7 +262,8 @@ if (isset($_POST['loginfield']) && $_POST['loginfield']=="go") {
                 addWSPMsg('errormsg', returnIntLang('wsp could not connect to filesystem', false));
                 $loginindex = false;
                 $_SESSION['wspvars']['usevar'] = false;
-                doSQL("DELETE FROM `security` WHERE `userid` = '".intval($login_res['set'][0]['rid'])."'");
+                $failedToken = escapeSQL($sessionToken);
+                doSQL("DELETE FROM `security` WHERE `usevar` = '$failedToken'");
             }
 		}
 		if (isset($loginindex)) {
@@ -192,44 +271,11 @@ if (isset($_POST['loginfield']) && $_POST['loginfield']=="go") {
 		}
 	}
 	else {
-		$_SESSION['wspvars']['fails']++;
-		if ($_SESSION['wspvars']['fails']>=4) {
-
-			doSQL("UPDATE `restrictions` SET `usertype` = 0 WHERE `usertype` != 1 AND `user` = '".escapeSQL($_POST['loginuser'])."'");
-
-            addWSPMsg('errormsg', returnIntLang('logindata failure username set inactive', false));
-			$noticemail = "login host: ".$_SERVER['HTTP_HOST']."\n";
-			$noticemail.= "login user: ".$_POST['loginuser']."\n";
-			$noticemail.= "login time: ".date("Y-m-d H:i:s")."\n";
-			$noticemail.= "login addr: ".$_SERVER['REMOTE_ADDR'];
-			$subject = "user probably blocked at ".$_SERVER['HTTP_HOST'];
-			$mail_data = array();
-			$mail_data['mailCC'][] = array();
-			$mail_data['mailBCC'][] = array();
-			$mail_data['mailFrom'] = array("noreply@".$_SERVER['HTTP_HOST'],"WSP");
-			$mail_data['mailReply'] = array("cms@covi.de","WSP");
-			$mail_data['mailReturnPath'] = "";
-			$mail_data['mailHTML'] = $noticemail;
-			$mail_data['mailTXT'] = $noticemail;;
-			$mail_data['mailSubject'] = $subject;
-			$mail_data['useHTML'] = 0;
-			$admin_sql = "SELECT `rid`, `realname`, `realmail` FROM `restrictions` WHERE `usertype` = 1";
-			$admin_res = doSQL($admin_sql);
-			if ($admin_res['num']>0) {
-				foreach ($admin_res['set'] AS $ark => $arv) {
-					$mail = setUTF8($arv["realname"])." <".$arv["realmail"].">";
-					$mail_data['mailTo'][] = array($arv["realmail"],setUTF8($arv["realname"]));
-					checkandsendMail($mail_data);
-				}
-			}
-			else {
-				$mail_data['mailTo'][] = array('cmsabuse@covi.de',""); 
-				checkandsendMail($mail_data);
-			}
-        } else {
-            addWSPMsg('errormsg', returnIntLang('logindata failure username or password', false));
-		}
-		
+        $_SESSION['wspLoginFailures'] = (int) ($_SESSION['wspLoginFailures'] ?? 0) + 1;
+        if ($_SESSION['wspLoginFailures'] >= 5) {
+            $_SESSION['wspLoginRetryAfter'] = time() + 30;
+        }
+        addWSPMsg('errormsg', returnIntLang('logindata failure username or password', false));
 	}
 
 }
@@ -329,9 +375,6 @@ if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSI
 		<div id="logincontent">
 			<?php 
 			
-			if(isset($_GET['logout'])) {
-				unset($_COOKIE['wspautologin']);
-			}
 
             (new wspBase())->showLogo(echo: true);
             (new wspBase())->showWSPMessages(echo: true);
@@ -377,16 +420,13 @@ if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSI
                 </div>
 				</form>
 			<?php else: 
-				
 				if (array_key_exists('extendedlogin', $_SESSION) && $_SESSION['extendedlogin']): 
 					echo '<div class="card"><div class="card-body">';
 					echo '<p>' . returnIntLang('extended login info', true) . '</p>'; 
 					echo '</div></div>';
 				endif; ?>
 				<script>
-				
 				document.write("<form action=\"<?php echo $_SERVER['PHP_SELF']; ?>\" method=\"POST\" id=\"wsplogin\" name=\"wsplogin\">");
-				
 				</script>
 				<div class="card">
 					<div class="card-header">
@@ -458,7 +498,6 @@ if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSI
 						</script>
 					</div>
 				</div>
-				
 				<div class="card">
 					<div class="card-body">
 						<p><?php echo returnIntLang('login request lostpass', true); ?> <a href="?requestpass"><?php echo returnIntLang('login click here', true); ?></a> <?php echo returnIntLang('login request extendedlogin', true); ?> <?php if (key_exists('extendedlogin', $_SESSION) && $_SESSION['extendedlogin']): ?><a href="?disableextended"><?php echo returnIntLang('extended login disable here', true); ?></a><?php else: ?><a href="?extendedlogin"><?php echo returnIntLang('extended login click here', true); ?></a><?php endif; ?></p>
