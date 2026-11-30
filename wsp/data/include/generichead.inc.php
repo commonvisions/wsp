@@ -1,7 +1,14 @@
 <?php
 
 /* start session ----------------------------- */
-session_start();
+require_once __DIR__ . '/requestsecurity.inc.php';
+if (!wspStartSession()) {
+    http_response_code(500);
+    exit;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    wspRejectForeignRequest();
+}
 /* base includes ----------------------------- */
 require ("./data/include/usestat.inc.php");
 require ("./data/include/globalvars.inc.php");

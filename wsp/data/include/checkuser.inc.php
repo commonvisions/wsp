@@ -7,6 +7,11 @@
  * @lastchange 2019-01-08
  */
 
+require_once __DIR__ . '/requestsecurity.inc.php';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    wspRejectForeignRequest();
+}
+
 // zu lange inaktive user ausloggen und temporaere daten loeschen
 // nur bei autologout 13-11-13
 $inactive_sql = "SELECT `sid`, `usevar` FROM `security` WHERE `timevar` < ".(time()-(60*60));
@@ -21,12 +26,12 @@ if ($inactive_res['num']>0) {
 // login-status der aktuellen usevar pruefen
 $secure_num = 0;
 if (!empty($_SESSION['wspvars']['usevar'] ?? null)) {
-	$secure_sql = "SELECT * FROM `security` WHERE `usevar` = '" . escapeSQL($_SESSION['wspvars']['usevar']) . "'";
+	$secure_sql = "SELECT s.* FROM `security` s JOIN `restrictions` r ON r.`rid` = s.`userid` WHERE r.`usertype` > 0 AND s.`usevar` = '" . escapeSQL($_SESSION['wspvars']['usevar']) . "'";
 	$secure_res = doSQL($secure_sql);
 	$secure_num = intval($secure_res['num']);
 }
 
-if ($secure_num != 0) {
+if ($secure_num === 1) {
 	/* found sessionvar => user is logged in */
 	$_SESSION['wspvars']['actusersid'] = $secure_res['set'][0]['sid'];
 	$_SESSION['wspvars']['userid'] = $secure_res['set'][0]['userid'];
@@ -43,6 +48,10 @@ if ($secure_num != 0) {
     }
 	$indexlogin = true;
 } else {
+    unset($_SESSION['wspvars']['usevar'], $_SESSION['wspvars']['actusersid'],
+        $_SESSION['wspvars']['userid'], $_SESSION['wspvars']['usertype'],
+        $_SESSION['wspvars']['rights'], $_SESSION['wspvars']['modrights']);
+    $indexlogin = false;
 	// if user visits a page except login page without beeing logged in -> return him to logout page
 	if ($_SERVER['SCRIPT_NAME'] != cleanPath(filename: "/".$_SESSION['wspvars']['wspbasedir']."/index.php")) {
 		header("location: " . cleanPath(filename: "/".$_SESSION['wspvars']['wspbasedir']."/logout.php"));
@@ -57,6 +66,9 @@ if (!empty($_SESSION['wspvars']['userid'] ?? null)) {
 }
 
 if (($rights_num ?? 0) === 1) {
+	$_SESSION['wspvars']['rightsVersion'] = wspRightsVersion($rights_res['set'][0]);
+	$_SESSION['wspvars']['rights'] = [];
+	$_SESSION['wspvars']['modrights'] = [];
 	$_SESSION['wspvars']['usertype'] = @$rights_res['set'][0]['usertype']; // replaces $usertype
 	$_SESSION['wspvars']['realname'] = @$rights_res['set'][0]['realname']; // replaces $realname
 	$_SESSION['wspvars']['messages'] = @$rights_res['set'][0]['usernotice']; // replaces $messages
@@ -194,10 +206,10 @@ endif;
 
 if (array_key_exists('userid', $_SESSION['wspvars'])):
 	// save user position to security table to prevent double user access while changing contents or prefs
-	$sql = "UPDATE `security` SET `timevar` = '".time()."', `position` = '".$_SESSION['wspvars']['fpos']."' WHERE `usevar` = '".$_SESSION['wspvars']['usevar']."'";
+	$sql = "UPDATE `security` SET `timevar` = '".time()."', `position` = '".escapeSQL($_SESSION['wspvars']['fpos'] ?? '')."' WHERE `usevar` = '".$_SESSION['wspvars']['usevar']."'";
 	doSQL($sql);
 	// save user position to security log
-	$sql = "INSERT INTO `securitylog` SET `uid` = '".$_SESSION['wspvars']['userid']."', `lastposition` = '".$_SESSION['wspvars']['fpos']."', `lastaction` = 'start loading', `lastchange` = '".time()."'";
+	$sql = "INSERT INTO `securitylog` SET `uid` = '".$_SESSION['wspvars']['userid']."', `lastposition` = '".escapeSQL($_SESSION['wspvars']['fpos'] ?? '')."', `lastaction` = 'start loading', `lastchange` = '".time()."'";
 	doSQL($sql);
 endif;
 

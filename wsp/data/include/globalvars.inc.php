@@ -69,14 +69,6 @@ $_SESSION['wspvars']['rightabilityarray'] = array(
 	'fontsfolder' => array( 'mode' => 6, 'basefolder' => '/media/fonts/' , 'desc' => 'rights filesystem fonts')
 );
 
-$usevar = '';
-foreach ([$_SESSION, $_COOKIE, $_POST, $_REQUEST] as $Source) {
-    if (($Value = trim($Source['usevar'] ?? '')) !== '' && empty(trim((string) $_SESSION['wspvars']['usevar']))) {
-        $_SESSION['wspvars']['usevar'] = $Value;
-        break;
-    }
-}
-
 /* handle fake-subdomains used (for EXAMPLE) at strato hosting services */
 $buildfilename = str_replace("//", "/", str_replace("//", "/", $_SERVER['DOCUMENT_ROOT']."/".$_SERVER['SCRIPT_NAME']));
 if ($buildfilename!=$_SERVER['SCRIPT_FILENAME']):
@@ -105,7 +97,7 @@ if (!(function_exists('mysql_select_db'))) {
         if (!(defined('DB_NAME'))) { define('DB_NAME', $db ); }
         if (!(defined('DB_USER'))) { define('DB_USER', $connect['user'] ); }
         if (!(defined('DB_PASS'))) { define('DB_PASS', $connect['pass'] ); }
-        $_SESSION['wspvars']['db'] = new mysqli($connect['host'],$connect['user'],$connect['pass'],$db);
-        return $_SESSION['wspvars']['db'];
+        $GLOBALS['wspDatabaseConnection'] = new mysqli($connect['host'],$connect['user'],$connect['pass'],$db);
+        return $GLOBALS['wspDatabaseConnection'];
     }
 }

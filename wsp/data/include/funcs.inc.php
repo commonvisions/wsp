@@ -47,8 +47,8 @@ if (!(function_exists('mysql_select_db'))) {
         if (isset($_SESSION['wspvars']['showdevmsg']) && $_SESSION['wspvars']['showdevmsg']===true) {
             addWSPMsg('errormsg', 'mysql_select_db :'.var_export(debug_backtrace(), true)."<hr />");
         }
-        $_SESSION['wspvars']['db'] = new mysqli($connect['host'],$connect['user'],$connect['pass'],$db);
-        return $_SESSION['wspvars']['db'];
+        $GLOBALS['wspDatabaseConnection'] = new mysqli($connect['host'],$connect['user'],$connect['pass'],$db);
+        return $GLOBALS['wspDatabaseConnection'];
     }
 }
 // replacing deprecated mysql_insert_id()
@@ -64,14 +64,14 @@ if (!(function_exists('mysql_insert_id'))) {
 if (!(function_exists('mysql_get_server_info'))) { 
     function mysql_get_server_info() {
         addWSPMsg('errormsg', 'mysql_get_server_info :'.var_export(debug_backtrace(), true)."<hr />");
-        return mysqli_get_server_info($_SESSION['wspvars']['db']);
+        return mysqli_get_server_info($GLOBALS['wspDatabaseConnection']);
     }
 }
 // replacing deprecated mysql_get_client_info()
 if (!(function_exists('mysql_num_rows')) && !(function_exists('mysql_get_client_info'))) { 
 function mysql_get_client_info() {
     addWSPMsg('errormsg', 'mysql_num_rows :'.var_export(debug_backtrace(), true)."<hr />");
-    return mysqli_get_client_info($_SESSION['wspvars']['db']);
+    return mysqli_get_client_info($GLOBALS['wspDatabaseConnection']);
 }
 }
 // replacing deprecated mysql_query()
@@ -164,8 +164,8 @@ if (!(function_exists('mysqli_result'))) {
 // escape strings to sql
 if (!(function_exists('escapeSQL'))) {
     function escapeSQL($string) {
-        if (isset($_SESSION['wspvars']['db']) && $_SESSION['wspvars']['db']) {
-            $sql = new doSQL($_SESSION['wspvars']['db']);
+        if (isset($GLOBALS['wspDatabaseConnection']) && $GLOBALS['wspDatabaseConnection']) {
+            $sql = new doSQL($GLOBALS['wspDatabaseConnection']);
             return $sql->escape($string);
         } else {
             return $string;
@@ -190,8 +190,8 @@ function groupbyval( $groupby , $table ) {
 if (!(function_exists('doSQL'))) {
     function doSQL($statement) {
         $set = array('res'=>false,'aff'=>0,'num'=>0,'set'=>array(),'sql'=>$statement,'inf'=>'','err'=>'','mysqli'=>false);
-        if (isset($_SESSION['wspvars']['db']) && $_SESSION['wspvars']['db'] instanceof mysqli) {
-            $sql = new doSQL($_SESSION['wspvars']['db']);
+        if (isset($GLOBALS['wspDatabaseConnection']) && $GLOBALS['wspDatabaseConnection'] instanceof mysqli) {
+            $sql = new doSQL($GLOBALS['wspDatabaseConnection']);
             return $sql->query($statement);
         }
 
@@ -4140,7 +4140,7 @@ if (!(function_exists('unserializeBroken'))) {
         if (is_array($value)) {
             return $value;
         } else if (!empty($value)) {
-            $check = @unserialize(trim($value));
+            $check = @unserialize(trim($value), ['allowed_classes' => false]);
             if (is_array($check)) {
                 return $check;
             } else {
@@ -4190,7 +4190,7 @@ if (!(function_exists('unserializeBroken'))) {
                         $value = substr($value, 1, strlen($value));
                     }
                 }
-                $return = @unserialize($tmpserialized);
+                $return = @unserialize($tmpserialized, ['allowed_classes' => false]);
                 if (is_array($return)) {
                     return $return;
                 }
@@ -4206,7 +4206,8 @@ if (!(function_exists('checkandsendMail'))):
 	function checkandsendMail($value = array()) {
 		$status = false;
 		if(count($value)>0):
-			if($_SESSION['wspvars']['mailclass']==1):
+			if (($_SESSION['wspvars']['mailclass'] ?? 0) == 1
+                && is_file(__DIR__ . '/phpmailer/class.phpmailer.php')):
 				require_once ($_SERVER['DOCUMENT_ROOT']."/wsp/data/include/phpmailer/class.phpmailer.php");
 				$mail = new phpmailer();
 		
@@ -4240,12 +4241,12 @@ if (!(function_exists('checkandsendMail'))):
 				for($to=0;$to<count($value['mailTo']);$to++):
 					$mail->AddAddress(trim($value['mailTo'][$to][0]),trim($value['mailTo'][$to][1]));
 				endfor;
-				if(count($value['mailCC'][0])>0):
+				if (!empty($value['mailCC'])):
 					for($cc=0;$cc<count($value['mailCC']);$cc++):
 						$mail->AddCC(trim($value['mailCC'][$cc][0]),trim($value['mailCC'][$cc][1]));
 					endfor;
 				endif;
-				if(count($value['mailBCC'][0])):
+				if (!empty($value['mailBCC'])):
 					for($bcc=0;$bcc<count($value['mailBCC']);$bcc++):
 						$mail->AddBCC(trim($value['mailBCC'][$bcc][0]),trim($value['mailBCC'][$bcc][1]));
 					endfor;
@@ -4255,7 +4256,7 @@ if (!(function_exists('checkandsendMail'))):
 				// $mail->AddAttachment("/var/tmp/file.tar.gz");      // Attachment
 				// $mail->AddAttachment("/tmp/image.jpg", "new.jpg");
 				$mail->Subject  = setUTF8($value['mailSubject']);
-				if(!$mail->Send()):
+				if ($mail->Send()):
 					$status = true;
 	//			    echo "Die Nachricht konnte nicht versandt werden <p>";
 	//			    echo "Mailer Error: " . $mail->ErrorInfo;
@@ -4264,7 +4265,7 @@ if (!(function_exists('checkandsendMail'))):
 			else:
 				$message[0] = trim($value['mailTo'][0][1]). " <" . trim($value['mailTo'][0][0]).">";
 				$message[1] = $value['mailSubject'];
-				$message[2] = $value['mailTXT'];
+				$message[2] = quoted_printable_encode($value['mailTXT']);
 				$message[3] = "";
 				if($value['mailReturnPath']!=""):
 					$message[3].= "Return-Path: <" . trim($value['mailReturnPath']) .">\n";
@@ -4274,7 +4275,7 @@ if (!(function_exists('checkandsendMail'))):
 				$message[3].= "From: " . trim($value['mailFrom'][1]) . " <" . trim($value['mailFrom'][0]) .">\n";
 				$message[3].= "Reply-To: " . trim($value['mailReply'][0]) . " <" . trim($value['mailReply'][0]) .">\n";
 				$message[3].= "Content-Transfer-Encoding: quoted-printable\n";
-				$message[3].= "Content-Type: text/plain; charset=ISO-8859-1\n\n";
+				$message[3].= "Content-Type: text/plain; charset=UTF-8";
 				if(mail ($message[0],$message[1],$message[2],$message[3])):
 					$status = true;
 				endif;
@@ -4658,27 +4659,27 @@ endif;
 
 if (!(function_exists('openModDB'))) {
     function openModDB($modHost, $modUser, $modPass, $modDB) {
-        if (isset($_SESSION['wspvars']['db'])) {
-            if (mysqli_ping($_SESSION['wspvars']['db'])) {
+        if (isset($GLOBALS['wspDatabaseConnection'])) {
+            if (mysqli_ping($GLOBALS['wspDatabaseConnection'])) {
                 // close existing db-connection
-                mysqli_close($_SESSION['wspvars']['db']);
+                mysqli_close($GLOBALS['wspDatabaseConnection']);
             }
         }
         // create a new connection to given param
-        $_SESSION['wspvars']['db'] = new mysqli($modHost, $modUser, $modPass, $modDB);
+        $GLOBALS['wspDatabaseConnection'] = new mysqli($modHost, $modUser, $modPass, $modDB);
     }
 }
 
 if (!(function_exists('closeModDB'))) {
     function closeModDB() {
-        if (isset($_SESSION['wspvars']['db'])) {
-            if (mysqli_ping($_SESSION['wspvars']['db'])) {
+        if (isset($GLOBALS['wspDatabaseConnection'])) {
+            if (mysqli_ping($GLOBALS['wspDatabaseConnection'])) {
                 // close existing db-connection
-                mysqli_close($_SESSION['wspvars']['db']);
+                mysqli_close($GLOBALS['wspDatabaseConnection']);
             }
         }
         // create a new connection to given param
-        $_SESSION['wspvars']['db'] = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+        $GLOBALS['wspDatabaseConnection'] = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
     }
 }
 
