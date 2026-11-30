@@ -8,7 +8,7 @@
 if (!class_exists('wspBase')) {
     class wspBase {
 
-        public const VERSION = '6.26.12#beta';
+        public const VERSION = '7.0#beta';
 
         public string $lockstat = '';
         public int $mgroup = 0;
@@ -19,6 +19,24 @@ if (!class_exists('wspBase')) {
         public string $updateuri = 'https://update.wsp-server.info/wsp';
         public string $updatefiles = 'https://update.wsp-server.info/wsp';
         public string $updatedatabase = 'https://update.wsp-server.info/updater';
+
+        public function showLogo($echo = false)
+        {
+            $output = '<div id="logo">
+                <div class="icon">
+                    <div class="outline">
+                        <i class="fa-solid fa-eye fa-xs fa-canvas-roomy"></i>
+                    </div>
+                </div>
+                <div class="text">
+                    <span class="w">W</span>
+                    <span class="s">S</span>
+                    <span class="p">P</span>
+                    <span class="seven">7</span>
+                </div>
+            </div>';
+            if ($echo) { echo $output; } else { return $output; }
+        }
 
         public function setPage(
             string $lockstat = '', ?int $mgroup = null, 
