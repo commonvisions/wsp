@@ -3,10 +3,11 @@
  * Copy deployed module files back into the module checkout.
  * Database access is intentionally not loaded or used by this endpoint.
  */
-session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
 header('Content-Type: text/plain; charset=UTF-8');
 
-$isAdmin = isset($_SESSION['wspvars']['usertype']) && (int)$_SESSION['wspvars']['usertype'] === 1;
+$isAdmin = wspActiveUserType() === 1;
 $hasModuleRights = isset($_SESSION['wspvars']['rights']['modules']) && (int)$_SESSION['wspvars']['rights']['modules'] > 0;
 if (!$isAdmin && !$hasModuleRights) {
     http_response_code(403);

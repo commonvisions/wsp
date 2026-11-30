@@ -1,9 +1,10 @@
 <?php
 /** Fetch/update a configured module repository and run its Composer install. */
-session_start();
+require_once __DIR__ . '/../data/include/requestsecurity.inc.php';
+wspRequireAjaxSession();
 header('Content-Type: text/plain; charset=UTF-8');
 
-$isAdmin = isset($_SESSION['wspvars']['usertype']) && (int)$_SESSION['wspvars']['usertype'] === 1;
+$isAdmin = wspActiveUserType() === 1;
 $hasModuleRights = isset($_SESSION['wspvars']['rights']['modules']) && (int)$_SESSION['wspvars']['rights']['modules'] > 0;
 if (!$isAdmin && !$hasModuleRights) {
     http_response_code(403);
