@@ -137,6 +137,11 @@ body {
     min-height: 100vh;
 }
 
+.font-normalize {
+	font-weight: 200 !important;
+	font-size: 1rem !important;
+}
+
 input { font-family: 'Outfit', 'Open Sans', sans-serif; font-weight: 200 !important; }
 select { font-family: 'Outfit', 'Open Sans', sans-serif; font-weight: 200 !important; }
 textarea { font-family: 'Outfit', 'Open Sans', sans-serif; font-weight: 200 !important; }
@@ -241,11 +246,11 @@ legend {
             th {
                 flex: 1;
                 min-width: 0;
-
-                .media-preview {
-                    display: none;
-                }
             }
+
+			th.media-preview {
+				display: none;
+			}
         }
     }
 
@@ -254,18 +259,35 @@ legend {
         position: relative;
         display: grid;
         grid-gap: 1rem;
-        grid-template-columns: repeat(6, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
 
         @media screen and (width > 1480px) {
-            grid-template-columns: repeat(8, 1fr);
+            grid-template-columns: repeat(8, minmax(0, 1fr));
         }
 
         @media screen and (width < 960px) {
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
 
-        @media screen and (width < 480px) {
-            grid-template-columns: repeat(2, 1fr);
+        @media screen and (width < 800px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+		tr {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--secondary);
+            border-radius: 3px;
+
+            td {
+                padding: 0.5rem !important;
+                margin: 0;
+                border: 0 !important;
+            }
+
+			td.preview {
+				flex: 1;
+			}
         }
 
         .media-preview {
@@ -295,21 +317,8 @@ legend {
                 max-width: 100%;
                 max-height: 8rem;
                 object-fit: contain;
-            }
-        }
-
-        tr {
-            display: flex;
-            flex-direction: column;
-            border: 1px solid var(--secondary);
-            border-radius: 3px;
-
-            td {
-                padding: 0;
-                margin: 0;
-                border: 0;
-            }
-        }
+            }			
+        }        
     }
 }
 
@@ -685,7 +694,7 @@ body.collapsed #mainmenu li .fa-caret-left {
 	position: relative;
 	margin: 0px auto;
 	width: 95%;
-	max-width: 600px;
+	max-width: 400px;
 	display: flex;
 	flex-direction: column;
 	min-height: calc(99vh - 4rem);

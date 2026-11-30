@@ -354,7 +354,9 @@ if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSI
 			<?php else: 
 				
 				if (array_key_exists('extendedlogin', $_SESSION) && $_SESSION['extendedlogin']): 
+					echo '<div class="card"><div class="card-body">';
 					echo '<p>' . returnIntLang('extended login info', true) . '</p>'; 
+					echo '</div></div>';
 				endif; ?>
 				<script>
 				
