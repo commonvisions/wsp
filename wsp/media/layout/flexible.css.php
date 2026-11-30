@@ -229,6 +229,10 @@ legend {
 	margin-right: -1.4rem;
 }
 
+label {
+    display: inline;
+}
+
 /* mediatabellen */
 
 .mediablocks {
