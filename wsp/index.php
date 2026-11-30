@@ -251,24 +251,25 @@ if (array_key_exists('rights', $_SESSION['wspvars'] ?? []) && $loginindex===true
 
 if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && $loginindex===true): ?>
 	<div id="contentholder">
-		<div class="breadcrumb"><h1><?php echo returnIntLang('home dashboard'); ?></h1></div>
+		<div class="card">
+			<div class="card-header breadcrumb">
+				<?php echo returnIntLang('home dashboard'); ?>
+			</div>
+		</div>
 		<div class="row">
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-6 col-xl-4">
                 <div class="card">
                     <div class="card-header">
-                        ...
+                        <?php echo cardOpenerCloser(returnIntLang('home welcome'), 'index_home', stat: 1); ?>
                     </div>
-                    <div class="card-body">
-                        <p><?php echo returnIntLang('home info'); ?> <strong><?php echo $_SESSION['wspvars']['workspaceurl']; ?></strong>.</p>
-                        <p><?php echo returnIntLang('home rights'); ?></p>
-                        <p><?php echo returnIntLang('home faqhint'); ?></p>
-                        <p><?php echo returnIntLang('home logouthint'); ?></p>
+                    <div class="card-body" id="index_home">
+                        <?php echo sprintf(returnIntLang('home intro'), $_SESSION['wspvars']['workspaceurl']); ?>
                     </div>
                 </div>
             </div>
             <?php
             if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && array_key_exists('contents', $_SESSION['wspvars']['rights']) && $_SESSION['wspvars']['rights']['contents']!=0): ?>
-            <div class="col-12 col-lg-6 col-xl-3">
+            <div class="col-12 col-lg-6 col-xl-4">
                 <div class="card">
                     <div class="card-header">
                         <?php echo cardOpenerCloser(returnIntLang('home edited'), 'index_lasteditinfo_fieldset'); ?>
@@ -297,10 +298,12 @@ if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSI
             </div>
             <?php endif; ?>
             <?php if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && array_key_exists('publisher', $_SESSION['wspvars']['rights']) && $_SESSION['wspvars']['rights']['publisher']!=0): ?>
-            <div class="col-12 col-lg-6 col-xl-3">
+            <div class="col-12 col-lg-6 col-xl-4">
                 <div class="card">
-                    <legend><?php echo returnIntLang('home published'); ?> <?php echo legendOpenerCloser('index_lastpublishinfo_fieldset'); ?></legend>
-                    <div id="index_lastpublishinfo_fieldset">
+                    <div class="card-header">
+						<?php echo cardOpenerCloser(returnIntLang('home published'), 'index_lastpublishinfo_fieldset'); ?>
+					</div>
+                    <div class="card-body" id="index_lastpublishinfo_fieldset">
                     <?php
 
                     $menuinfo_sql = "SELECT `description`, `changetime` FROM `menu` WHERE `contentchanged` != 1 ORDER BY `changetime` DESC LIMIT 0, 10";
@@ -456,7 +459,11 @@ if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSI
 					</div>
 				</div>
 				
-				<fieldset><p><?php echo returnIntLang('login request lostpass', true); ?> <a href="?requestpass"><?php echo returnIntLang('login click here', true); ?></a> <?php echo returnIntLang('login request extendedlogin', true); ?> <?php if (key_exists('extendedlogin', $_SESSION) && $_SESSION['extendedlogin']): ?><a href="?disableextended"><?php echo returnIntLang('extended login disable here', true); ?></a><?php else: ?><a href="?extendedlogin"><?php echo returnIntLang('extended login click here', true); ?></a><?php endif; ?></p></fieldset>
+				<div class="card">
+					<div class="card-body">
+						<p><?php echo returnIntLang('login request lostpass', true); ?> <a href="?requestpass"><?php echo returnIntLang('login click here', true); ?></a> <?php echo returnIntLang('login request extendedlogin', true); ?> <?php if (key_exists('extendedlogin', $_SESSION) && $_SESSION['extendedlogin']): ?><a href="?disableextended"><?php echo returnIntLang('extended login disable here', true); ?></a><?php else: ?><a href="?extendedlogin"><?php echo returnIntLang('extended login click here', true); ?></a><?php endif; ?></p>
+					</div>
+				</div>
 
 			<?php endif; ?>
 

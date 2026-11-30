@@ -3428,7 +3428,7 @@ if (!(function_exists('legendOpenerCloser'))) {
 }
 
 if (!(function_exists('cardOpenerCloser'))) {
-	function cardOpenerCloser(string $description, string $idtag, bool|int $stat = 1) {
+	function cardOpenerCloser(string $description, string $idtag, string $icon = 'fa-regular fa-window-maximize', bool|int $stat = 1) {
 		$setstyle = 'none';
 		$status = (array_key_exists($idtag, $_SESSION['opentabs'] ?? [])) ? 
 			$_SESSION['opentabs'][$idtag] :
@@ -3440,10 +3440,10 @@ if (!(function_exists('cardOpenerCloser'))) {
 			$_SESSION['opentabs'][$idtag] = 'display: block;';
 			$setstyle = 'block';
 		}
-		$soc = "<div class=\"openCloseCard card-opener\" style='float: left; cursor: pointer;' ";
-		$soc.= "rel=\"" . $idtag . "\"><strong>" . $description . "</strong></div>\n";
-		$soc.= "<div class=\"openCloseCard text-secondary card-opener\" style='float: right; cursor: pointer;' ";
-		$soc.= "rel=\"" . $idtag . "\"><i class='fa-regular fa-window-maximize'></i></div>\n";
+		$soc = "<div class=\"openCloseCard card-opener\" style='cursor: pointer;' ";
+		$soc.= "rel=\"" . $idtag . "\"><h1>" . $description . "</h1></div>\n";
+		$soc.= "<div class=\"openCloseCard card-opener\" style='cursor: pointer;' ";
+		$soc.= "rel=\"" . $idtag . "\"><i class='" . ($icon ?? 'fa-regular fa-window-maximize') . "'></i></div>\n";
 		$soc.= "<script> \$(document).ready(function() {\$('#".$idtag."').css('display', '".$setstyle."')}); </script>";
 		return $soc;
 	} // cardOpenerCloser()

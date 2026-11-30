@@ -53,41 +53,57 @@ include ("./data/include/wspmenu.inc.php");
 	<fieldset>
 		<legend><strong><?php echo returnIntLang('loginstat servertime'); ?> <?php echo date("Y-m-d H:i:s"); ?></strong></legend>
 	<form action="<?php echo $_SERVER['PHP_SELF']; ?>" method="post" name="setfreeform" id="setfreeform">
-	<ul class="tablelist" id="logstat">
-		<li class="tablecell head two"><?php echo returnIntLang('loginstat user'); ?></li>
-		<li class="tablecell head two"><?php echo returnIntLang('loginstat last'); ?></li>
-		<li class="tablecell head four"><?php echo returnIntLang('loginstat pos'); ?></li>
-	</ul>
+	<table class="datatable table table-striped" id="logstat" data-order="[[1, &quot;asc&quot;]]">
+		<thead>
+			<tr>
+				<th><?php echo returnIntLang('loginstat user'); ?></th>
+				<th><?php echo returnIntLang('loginstat last'); ?></th>
+				<th><?php echo returnIntLang('loginstat pos'); ?></th>
+			</tr>
+		</thead>
+		<tbody></tbody>
+	</table>
 	<input name="usevar" type="hidden" value="<?php echo ($wspvars['usevar'] ?? ''); ?>" />
 	<input name="op" type="hidden" value="setfree" />
 	</form>
 	</fieldset>
 	<fieldset class="options">
-		<p><a href="#" onClick="document.getElementById('setfreeform').submit();" class="greenfield"><?php echo returnIntLang('loginstat logoff marked button'); ?></a></p>
+		<p><button type="submit" form="setfreeform" class="btn btn-success"><?php echo returnIntLang('loginstat logoff marked button'); ?></button></p>
 	</fieldset>
 </div>
 
 <script language="JavaScript" type="text/javascript">
 
-function showLogstat() {
-	$.post("api/ajax.updatelogstat.php")
-		.done (function(data) {
-			if (data) {
-				$('#logstat').html(data);
-				passLiTable('#logstat', 'li.tablecell', 8, new Array('one','two','three','four','five','six','seven','eight'), 'tblc');
-				console.log('updated logstat');
-				}
-			})
-	}
+$('#logstat').one('init.dt', function (_event, settings) {
+	const table = new $.fn.DataTable.Api(settings);
+	const selectedSessions = () => table.rows().nodes().toArray().flatMap(
+		row => Array.from(row.querySelectorAll('input[name="setfree[]"]:checked'))
+	);
 
-function callShowLogstat() {
-	showLogstat();
-	setTimeout("callShowLogstat();", 30000);
-	}
-
-$(window).load(function() {
-	callShowLogstat();
+	$('#setfreeform').on('submit', function () {
+		for (const checkbox of selectedSessions()) {
+			if (!this.contains(checkbox)) {
+				$('<input>', { type: 'hidden', name: checkbox.name, value: checkbox.value }).appendTo(this);
+			}
+		}
 	});
+
+	function refreshLogstat() {
+		$.post('api/ajax.updatelogstat.php').done(function (html) {
+			const selected = new Set(selectedSessions().map(checkbox => checkbox.value));
+			const body = document.createElement('tbody');
+			body.innerHTML = html;
+			for (const checkbox of body.querySelectorAll('input[name="setfree[]"]')) {
+				checkbox.checked = selected.has(checkbox.value);
+			}
+			table.clear().rows.add(Array.from(body.rows)).draw(false);
+		}).always(function () {
+			setTimeout(refreshLogstat, 30000);
+		});
+	}
+
+	refreshLogstat();
+});
 	
 </script>
 

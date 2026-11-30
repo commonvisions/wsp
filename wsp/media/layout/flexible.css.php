@@ -195,26 +195,44 @@ legend {
 .card-header {
 	background-color: rgba(0, 153, 255, 0.25);
 	padding: .45rem 1.25rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 0;
+}
+
+.card-header h1,
+.card-header h2,
+.card-header h3,
+.card-header h4,
+.card-header h5,
+.card-header p {
+	font-size: 1rem;
+	font-weight: 200;
+	margin: 0;
+	padding-top: 0.15em;
+	padding-bottom: 0.15em;
+}
+
+.card-header.breadcrumb {
+	background-color: rgba(0, 153, 255, 1);
+	color: white;
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 0;
+}
+
+.card-header.breadcrumb h1,
+.card-header.breadcrumb h2,
+.card-header.breadcrumb h3,
+.card-header.breadcrumb h4,
+.card-header.breadcrumb h5,
+.card-header.breadcrumb p {
+	font-weight: 400;
 }
 
 .card-body > :last-child {
     margin-bottom: 0;
-}
-
-.breadcrumb {
-	background-color: rgba(0, 153, 255, 1);
-	color: white;
-	h1 {
-		font-size: 0.9rem;
-		padding: 0;
-		margin: 0;
-		display: inline-block;
-		margin-right: 0.25rem;
-	}
-
-	h1::before {
-		content: '» ';
-	}
 }
 
 .striped > .row:nth-of-type(odd) {

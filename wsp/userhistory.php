@@ -61,7 +61,7 @@ include ("./data/include/wspmenu.inc.php");
 			<script language="JavaScript1.2" type="text/javascript">
 			<!--
 			
-			function checkClearLog(logid, logname, logrows) {
+			function checkClearLog(logid, logrows) {
 				var countrows = prompt('<?php echo setUTF8(returnIntLang('userlog confirmdeletecountrows', false)); ?>', logrows*1);
 				if (countrows!=null && countrows>0) {
 					if (countrows>logrows) {
@@ -79,18 +79,23 @@ include ("./data/include/wspmenu.inc.php");
 			<fieldset>
 				<legend><?php echo returnIntLang('userlog show userlogs'); ?> <?php echo legendOpenerCloser('userlogs'); ?></legend>
 				<div id="userlogs">
-				<ul class="tablelist">
-					<li class="tablecell two head"><?php echo returnIntLang('str user'); ?></li>
-					<li class="tablecell two head"><?php echo returnIntLang('userlog lastlogin'); ?></li>
-					<li class="tablecell two head"><?php echo returnIntLang('userlog showcount'); ?></li>
-					<li class="tablecell two head"><?php echo returnIntLang('str action'); ?></li>
+				<table class="datatable table table-striped">
+					<thead>
+						<tr>
+							<th><?php echo returnIntLang('str user'); ?></th>
+							<th><?php echo returnIntLang('userlog lastlogin'); ?></th>
+							<th><?php echo returnIntLang('userlog showcount'); ?></th>
+							<th data-dt-order="disable"><?php echo returnIntLang('str action'); ?></th>
+						</tr>
+					</thead>
+					<tbody>
 				<?php
 				$usernames = array(); 
-				foreach ($usercheck_res['set'] AS $uresk => $uresv) {
+				foreach ($usercheck_res['set'] as $uresv) {
 					$usernames[intval($uresv['rid'])] = trim($uresv['realname']);
-					echo "<li class=\"tablecell two\"><a onclick=\"document.getElementById('showlogs_".intval($uresv['rid'])."').submit();\" style=\"cursor: pointer;\">";
+					echo "<tr><td><a onclick=\"document.getElementById('showlogs_".intval($uresv['rid'])."').submit();\" style=\"cursor: pointer;\">";
 					echo trim($uresv['realname']);
-					echo "</a></li>";
+					echo "</a></td>";
 					
 					$log_sql = "SELECT `lastchange` FROM `securitylog` WHERE `uid` = ".intval($uresv['rid'])." ORDER BY `lastchange` DESC";
 					$log_res = doSQL($log_sql);
@@ -100,12 +105,12 @@ include ("./data/include/wspmenu.inc.php");
 						$lastlogin = returnIntLang('userlog nologin');
 					endif;
 					
-					echo "<li class=\"tablecell two\">".$lastlogin."</li>";
-					echo "<li class=\"tablecell two\">".intval($log_res['num'])."</li>";
-					echo "<li class=\"tablecell two\">";
+					echo "<td>".$lastlogin."</td>";
+					echo "<td>".intval($log_res['num'])."</td>";
+					echo "<td>";
 					if ($log_res['num']>0):
-						echo "<a onClick=\"document.getElementById('showlogs_".intval($uresv['rid'])."').submit();\"><span class=\"bubblemessage green\">".strtoupper(returnIntLang('bubble showlog', false))."</span></a> ";
-						echo "<a onClick=\"checkClearLog('".intval($uresv['rid'])."','".trim($uresv['realname'])."',".intval($log_res['num']).");\"><span class=\"bubblemessage red\">".strtoupper(returnIntLang('bubble clearlog', false))."</span></a> ";
+						echo "<a role='button' class='btn btn-success btn-xs' onClick=\"$('#showlogs_".intval($uresv['rid'])."').submit();\"><i class='fa-regular fa-eye'></i></a> ";
+						echo "<a role='button' class='btn btn-danger btn-xs' onClick=\"checkClearLog('".intval($uresv['rid'])."',".intval($log_res['num']).");\"><i class='fa-solid fa-trash'></i></a> ";
 						
 						echo "<form action=\"".$_SERVER['PHP_SELF']."\" method=\"post\" id=\"clearlogs_".intval($uresv['rid'])."\" style=\"margin: 0px; padding: 0px;\">\n";
 						echo "<input type=\"hidden\" name=\"userrid\" value=\"".intval($uresv['rid'])."\">\n";
@@ -117,10 +122,12 @@ include ("./data/include/wspmenu.inc.php");
 						echo "<input type=\"hidden\" name=\"op\" value=\"sl\">\n";
 						echo "</form>\n";
 					endif;
-					echo "</li>";
+					echo "</td></tr>";
                 }
 				?>
-				</ul></div>
+					</tbody>
+				</table>
+				</div>
 			</fieldset>
 		<?php endif; ?>
 		<?php if(isset($_POST) && array_key_exists('op', $_POST) && array_key_exists('userrid', $_POST) && $_POST['op']=='sl' && intval($_POST['userrid'])>0): 
@@ -142,12 +149,19 @@ include ("./data/include/wspmenu.inc.php");
 					
 					?>
 					<legend><?php echo returnIntLang('userlog last'); echo "&nbsp;".$showlog."&nbsp;"; echo returnIntLang('userlog log for'); ?> '<?php echo $usernames[intval($_POST['userrid'])]; ?>'</legend>
-					<ul id="loglist" class="tablelist">
+					<table id="loglist" class="datatable table table-striped" data-order="[[0, &quot;desc&quot;]]">
+						<thead>
+							<tr>
+								<th><?php echo returnIntLang('str date'); ?></th>
+								<th><?php echo returnIntLang('str action'); ?></th>
+							</tr>
+						</thead>
+						<tbody>
 					<?php 
 					
-					for ($log=1; $log<$showlog; $log++):
-						echo "<li class=\"tablecell two\">".date("Y-m-d H:i:s", intval($log_res['set'][$log]['lastchange']))."</li>";
-						echo "<li class=\"tablecell two\">";
+					for ($log=0; $log<$showlog; $log++):
+						echo "<tr><td>".date("Y-m-d H:i:s", intval($log_res['set'][$log]['lastchange']))."</td>";
+						echo "<td>";
 						if (trim($log_res['set'][$log]['lastaction'])=='login'):
 							echo "Login";
 						else:
@@ -165,11 +179,12 @@ include ("./data/include/wspmenu.inc.php");
 								echo returnIntLang('userlog pageload success');
 							endif;
 						endif;
-						echo "</li>";
+						echo "</td></tr>";
 					endfor;
 					
 					?>
-					</ul>
+						</tbody>
+					</table>
 				</fieldset>
 			<?php else: ?>
 				<fieldset><p><?php echo returnIntLang('userlog no logs for user'); ?></p></fieldset>

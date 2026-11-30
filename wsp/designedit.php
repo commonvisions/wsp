@@ -422,40 +422,46 @@ include ("data/include/wspmenu.inc.php");
 			echo "<p>".returnIntLang('css nofiles')."</p>\n";
 		else:
 			?>
-			<ul class="tablelist">
-				<li class="tablecell head two"><?php echo returnIntLang('str description'); ?> [ <?php echo returnIntLang('str filename'); ?> ]</li>
-				<li class="tablecell head two"><?php echo returnIntLang('css mediatype'); ?></li>
-				<li class="tablecell head two"><?php echo returnIntLang('str usage'); ?></li>
-				<li class="tablecell head two"><?php echo returnIntLang('str action'); ?></li>
-			</ul>
-			<?php foreach ($css_res['set'] AS $crsk => $crsv) { ?>
-                <ul class="tablelist connected top">
-                    <li class="tablecell two"><?php 
+			<table class="datatable table table-striped" data-order="[]">
+				<thead>
+					<tr>
+						<th><?php echo returnIntLang('str description'); ?> [ <?php echo returnIntLang('str filename'); ?> ]</th>
+						<th><?php echo returnIntLang('css mediatype'); ?></th>
+						<th><?php echo returnIntLang('str usage'); ?></th>
+						<th data-dt-order="disable"><?php echo returnIntLang('str action'); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+				<?php foreach ($css_res['set'] AS $crsk => $crsv) { ?>
+                <tr>
+                    <td><?php
                     echo "\t<form name=\"edit_design_".$crsk."\" id=\"edit_design_".$crsk."\" action=\"".$_SERVER['PHP_SELF']."\" method=\"post\">";
                     echo "<input name=\"op\" id=\"\" type=\"hidden\" value=\"edit\" />";
                     echo "<input name=\"id\" id=\"\" type=\"hidden\" value=\"".intval($crsv['id'])."\" />";
                     echo "</form>\n";
-                    echo "<a style=\"cursor: pointer;\" onClick=\"document.getElementById('edit_design_".$crsk."').submit();\">".trim($crsv['describ'])." [ ".trim($crsv['file']).".css ]</a>"; ?></li>
-                    <li class="tablecell two"><?php echo $mediaarray[trim($crsv['media'])]." | ".$browserarray[trim($crsv['browser'])]; ?></li>
-                    <li class="tablecell two"><?php
+                    echo "<a style=\"cursor: pointer;\" onClick=\"document.getElementById('edit_design_".$crsk."').submit();\">".trim($crsv['describ'])." [ ".trim($crsv['file']).".css ]</a>"; ?></td>
+                    <td><?php echo $mediaarray[trim($crsv['media'])]." | ".$browserarray[trim($crsv['browser'])]; ?></td>
+                    <td><?php
                     $cssuse_sql = "SELECT t.`name` AS tname, t.`id` AS tid FROM `r_temp_styles` AS rtc, `templates` AS t WHERE rtc.`templates_id` = t.`id` AND rtc.`stylesheets_id` = ".intval($crsv['id']);
                     $cssuse_res = doSQL($cssuse_sql);
                     if ($cssuse_res['num']>0):
                         foreach ($cssuse_res['set'] AS $curesk => $curesv) {
-                            echo "<a href=\"/".$_SESSION['wspvars']['wspbasedir']."/templatesedit.php?op=edit&id=".intval($curesv['tid'])."\">".setUTF8(trim($curesv['tname']))."</a><br />";
+                            echo "<a href=\"/".$_SESSION['wspvars']['wspbasedir']."/templates.php?op=edit&id=".intval($curesv['tid'])."\">".setUTF8(trim($curesv['tname']))."</a><br />";
                         }
                     else:
                         echo returnIntLang('str no usage', false);
                     endif;
-                    ?></li>
-                    <li class="tablecell two"><?php
+                    ?></td>
+                    <td><?php
                     echo "<a onClick=\"document.getElementById('edit_design_".$crsk."').submit();\"><span class=\"bubblemessage orange\">".returnIntLang('bubble edit', false)."</span></a> ";
                     if ($cssuse_res['num']==0):
                         echo "<a onclick=\"return confirmDelete('".trim($crsv['describ'])."', ".intval($crsv['id']).");\" ><span class=\"bubblemessage red\">".returnIntLang('bubble delete', false)."</span></a>";
                     endif;
-                    ?></li>
-                </ul>
-			<?php } ?>
+                    ?></td>
+                </tr>
+				<?php } ?>
+				</tbody>
+			</table>
 		<?php endif; ?>
 		<?php if($op!="edit"): ?>
 			<fieldset id="options" class="options">

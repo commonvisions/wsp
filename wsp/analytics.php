@@ -50,8 +50,14 @@ endif;
 
 ?>
 <div id="contentholder">
-	<fieldset><h1><?php echo returnIntLang('googlepref headline'); ?></h1></fieldset>
-	<fieldset><?php echo returnIntLang('googlepref used'); ?></fieldset>
+	<div class="card">
+		<div class="card-header breadcrumb">
+			<?php echo cardOpenerCloser(returnIntLang('googlepref headline', true), 'wsplegend', 'fa-solid fa-circle-info', 0); ?>
+		</div>
+		<div class="card-body" id="wsplegend">
+			<p><?php echo returnIntLang('googlepref analytics info'); ?></p>
+		</div>
+	</div>
 	<form action="<?php echo $_SERVER['PHP_SELF']; ?>" method="post" enctype="application/x-www-form-urlencoded" id="frmprefs" style="margin: 0px;">
 	<fieldset id="fieldset_google">
 		<legend><?php echo returnIntLang('googlepref headline'); ?> <?php echo legendOpenerCloser('fieldset_google_content', 'closed'); ?></legend>
@@ -66,7 +72,7 @@ endif;
 					<td class="tablecell six"><textarea name="googleanalytics" id="googleanalytics" class="full large noresize"><?php echo (isset($sitedata['googleverify'])?$sitedata['googleanalytics']:''); ?></textarea></td>
 				</tr>
 			</table>
-			<p><?php echo returnIntLang('googlepref analytics info'); ?></p>
+			<p></p>
 		</div>
 		</fieldset>
 		<fieldset class="options">

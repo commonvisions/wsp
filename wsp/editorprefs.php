@@ -145,13 +145,9 @@ endif;
 
 ?>
 <div id="contentholder">
-	<div class="breadcrumb">
-		<h1>Verwaltung</h1>
-		<h1><?php echo returnIntLang('editorprefs headline'); ?></h1>
-	</div>
 	<div class="card">
-		<div class="card-header">
-			<?php echo cardOpenerCloser(returnIntLang('str legend', true), 'wsplegend'); ?>
+		<div class="card-header breadcrumb">
+			<?php echo cardOpenerCloser(returnIntLang('editorprefs headline', true), 'wsplegend', 'fa-solid fa-circle-info', 0); ?>
 		</div>
 		<div class="card-body" id="wsplegend">
 			<p><?php echo returnIntLang('editorprefs desc'); ?></p>

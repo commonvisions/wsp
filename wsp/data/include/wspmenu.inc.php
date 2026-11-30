@@ -512,25 +512,19 @@ if (isset($_SESSION['wspvars']['directwriting']) && $_SESSION['wspvars']['direct
 					</a>
 				</li>
 				<?php if ($isextended==1){ ?>
-					<li class="level1" id="m_<?php echo $mp; ?>_4">
-						<a href="/<?php echo $_SESSION['wspvars']['wspbasedir']; ?>/dev.php">
-							<span class="icon"><i class="fa-regular fa-circle-question"></i></span>
-							<span class="text"><?php echo returnIntLang('menu manage developer'); ?></span>
-						</a>
-					</li>
 					<?php if ($fsaccess) { ?>
-					<li class="level1" id="m_<?php echo $mp; ?>_4">
-						<a href="/<?php echo $_SESSION['wspvars']['wspbasedir']; ?>/cleanup.php">
-							<span class="icon"><i class="fa-regular fa-circle-question"></i></span>
-							<span class="text"><?php echo returnIntLang('menu manage cleanup'); ?></span>
-						</a>
-					</li>
-					<li class="level1" id="m_<?php echo $mp; ?>_6">
-						<a href="/<?php echo $_SESSION['wspvars']['wspbasedir']; ?>/trash.php">
-							<span class="icon"><i class="fa-regular fa-circle-question"></i></span>
-							<span class="text"><?php echo returnIntLang('menu content trash'); ?></span>
-						</a>
-					</li>
+						<li class="level1" id="m_<?php echo $mp; ?>_4">
+							<a href="/<?php echo $_SESSION['wspvars']['wspbasedir']; ?>/cleanup.php">
+								<span class="icon"><i class="fa-regular fa-circle-question"></i></span>
+								<span class="text"><?php echo returnIntLang('menu manage cleanup'); ?></span>
+							</a>
+						</li>
+						<li class="level1" id="m_<?php echo $mp; ?>_6">
+							<a href="/<?php echo $_SESSION['wspvars']['wspbasedir']; ?>/trash.php">
+								<span class="icon"><i class="fa-regular fa-circle-question"></i></span>
+								<span class="text"><?php echo returnIntLang('menu content trash'); ?></span>
+							</a>
+						</li>
 					<?php } ?>
 				<?php } ?>
 				<li class="level1" id="m_<?php echo $mp; ?>_2">
@@ -660,7 +654,7 @@ doSQL($msgcleanup);
 
 <script>
 
-	$('.hassub > a .icon, .hassub > a .fa-caret-left').on('click', function() {
+	$('.hassub > a .icon, .hassub > a .fa-caret-left, .hassub > a:not([href]) .text').on('click', function() {
 		$(this).closest('li.hassub > a').find('.fa-caret-left').toggleClass('fa-rotate-270');
 		$(this).closest('li.hassub > a').next('ul').slideToggle();
 	});

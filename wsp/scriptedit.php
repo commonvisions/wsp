@@ -149,7 +149,7 @@ include ("data/include/wspmenu.inc.php");
                 $scriptuse_res = doSQL($scriptuse_sql);
                 if ($scriptuse_res['num']>0): 
                     for($sures=0; $sures<$scriptuse_res['num']; $sures++):
-                        echo "<a href=\"/".$wspvars['wspbasedir']."/templatesedit.php?op=edit&id=".intval($scriptuse_res['set'][$sures]['tid'])."\">".setUTF8($scriptuse_res['set'][$sures]['tname'])."</a><br />";
+                        echo "<a href=\"/".$wspvars['wspbasedir']."/templates.php?op=edit&id=".intval($scriptuse_res['set'][$sures]['tid'])."\">".setUTF8($scriptuse_res['set'][$sures]['tname'])."</a><br />";
 				    endfor;
                 endif;
 			
@@ -336,7 +336,7 @@ include ("data/include/wspmenu.inc.php");
 				$scriptuse_res = doSQL($scriptuse_sql);
 				if ($scriptuse_res['num']>0):
 					foreach ($scriptuse_res['set'] AS $suresk => $suresv):
-						echo "<a href=\"./templatesedit.php?op=edit&id=".intval($suresv['tid'])."\">".setUTF8(trim($suresv["tname"]))."</a><br />";
+						echo "<a href=\"./templates.php?op=edit&id=".intval($suresv['tid'])."\">".setUTF8(trim($suresv["tname"]))."</a><br />";
 					endforeach;
 				else:
 					echo "-";

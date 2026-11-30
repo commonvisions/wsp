@@ -7,6 +7,17 @@
 
 ksort($_SESSION);
 
+$darkModes = [
+	'false' => ['media' => 'not all', 'icon' => 'fa-lightbulb', 'label' => 'Hell'],
+	'true' => ['media' => 'screen', 'icon' => 'fa-moon', 'label' => 'Dunkel'],
+	'null' => ['media' => 'screen and (prefers-color-scheme: dark)', 'icon' => 'fa-circle-half-stroke', 'label' => 'System'],
+];
+$darkMode = match ($_SESSION['wspvars']['darkmode'] ?? null) {
+	false => 'false',
+	true => 'true',
+	default => 'null',
+};
+
 if (!(isset($_POST['previewid']))):
 	
 	$errormsgarray = array();
@@ -39,6 +50,7 @@ if (!(isset($_POST['previewid']))):
 		<script src="/<?php echo $wspDir; ?>/assets/js/select2.min.js"></script>
 		<!-- base desktop stylesheet -->
 		<link rel="stylesheet" href="/<?php echo $wspDir; ?>/media/layout/flexible.css.php" media="screen" type="text/css">
+		<link rel="stylesheet" id="wsp-darkmode" href="/<?php echo $wspDir; ?>/media/layout/darkmode.css.php" media="<?php echo $darkModes[$darkMode]['media']; ?>" type="text/css">
 		<!-- icons -->
 		<link rel="shortcut icon" href="/<?php echo $wspDir; ?>/media/screen/favicon.ico">
 		<link rel="apple-touch-icon" href="/<?php echo $wspDir; ?>/media/screen/iphone_favicon.png" />

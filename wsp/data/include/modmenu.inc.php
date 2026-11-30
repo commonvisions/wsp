@@ -25,7 +25,7 @@ if (!function_exists("buildWSPMenu")):
 		
 		if ($wspmenu_num>0):
 			for ($mres=0; $mres<$wspmenu_num; $mres++):
-				if (in_array(mysql_result($wspmenu_res, $mres, "guid"), $checkrights) || ((int) ($_SESSION['wspvars']['usertype'] ?? 0) === 1)):
+				if (in_array(mysql_result($wspmenu_res, $mres, "guid"), $checkrights)):
 					$GLOBALS['wspvars']['wspmodmenu'][mysql_result($wspmenu_res, $mres, "guid")] = array($spaces, mysql_result($wspmenu_res, $mres, "id"), mysql_result($wspmenu_res, $mres, "parent_id"), mysql_result($wspmenu_res, $mres, "title"), mysql_result($wspmenu_res, $mres, "link"));
 					if ($spaces==0):
 						$GLOBALS['wspvars']['wspmodmenucount'] = $GLOBALS['wspvars']['wspmodmenucount']+1;

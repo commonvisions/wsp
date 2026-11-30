@@ -245,6 +245,7 @@ $lang['en'] = array(
 'home faqhint' => 'With questions or comments about WSP, please contact <a href="mailto:help@websitepreview.de">help@websitepreview.de</a>. Take advantage of the WSP Bug Tracking System, if you have found a bug in WSP and want to communicate this to the developers. A documentary about WSP can be found in the WSP wiki at <a href="http://www.wsp3.de" target="_blank">www.wsp3.de</a>.',
 'home followtwitter' => 'Follow these messages on',
 'home info' => 'You are logged in to edit',
+'home version' => 'WSP7',
 'home logins' => 'Last logins',
 'home logins text' => 'Last login',
 'home logouthint' => 'For correct logout please use the "Logout" button in the menu to delete your temporary data safely.',

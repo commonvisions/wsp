@@ -252,38 +252,33 @@ else:
 	require ("./data/include/wspmenu.inc.php");
 endif;
 
-$basedisplay = trim(doResultSQL("SELECT `varvalue` FROM `wspproperties` WHERE `varname` = 'displaymedia'"));
-$basesort = trim(doResultSQL("SELECT `varvalue` FROM `wspproperties` WHERE `varname` = 'medialistsort'"));
+$wspBase = (new WSPBase());
+
+$basedisplay = $wspBase->getWSPVars('displaymedia');
+$showpreview = (bool) $wspBase->getWSPVars('medialistpreview');
 
 $prescale = str_replace(" ", "", trim(doResultSQL("SELECT `varvalue` FROM `wspproperties` WHERE `varname` = 'autoscalepreselect'")));
-if($prescale=="" || $prescale=="0"): $prescale = "1600x1200"; endif;
+if($prescale=="" || $prescale=="0"): $prescale = "1800x1800"; endif;
 $pdfscaleprev=""; if($pdfscaleprev=="" || $pdfscaleprev=="0"): $pdfscaleprev = trim(doResultSQL("SELECT `varvalue` FROM `wspproperties` WHERE `varname` = 'pdfscalepreview'")); endif;
-if($pdfscaleprev=="" || $pdfscaleprev=="0"): $pdfscaleprev = "400x300"; endif;
+if($pdfscaleprev=="" || $pdfscaleprev=="0"): $pdfscaleprev = "1050x1485"; endif;
 $thumbsize = trim(doResultSQL("SELECT `varvalue` FROM `wspproperties` WHERE `varname` = 'thumbsize'"));
-if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "200x200"; endif;
-
-$m_sql = "SELECT `mid` FROM `wspmedia` WHERE `mediatype` = '".escapeSQL(trim($mediafolder))."' AND `filename` != ''";
-$m_res = doSQL($m_sql);
-
-$filecount = 0;
-foreach ($fullmediastructure AS $fk => $fv) {
-	$scandir = scandir($_SERVER['DOCUMENT_ROOT']."/".$_SESSION['wspvars']['wspbasediradd']."/".$fk);
-	foreach ($scandir AS $sv) {
-		if (!(is_dir($_SERVER['DOCUMENT_ROOT']."/".$_SESSION['wspvars']['wspbasediradd']."/".$fk."/".$sv)) && !($sv=='index.php') && !(substr($sv,0,1)=='.')) {
-			$filecount++;
-		}
-	}
-}
-$sysinfo = "[SYS:".$filecount."#DB:".$m_res['num']."]";
-$sysequal = (intval($filecount) == $m_res['num']);
+if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "500x500"; endif;
 
 ?>
 <div id="contentholder">
-	<pre id="debug" style="clear: both;"></pre>
-	<?php if ($extern!='1') echo "<fieldset class='text'><h1>".returnIntLang('media '.$mediafolder.' headline')."</h1></fieldset>\n"; ?>
+	<?php 
+
+	var_export($basedisplay); echo ' ; ';
+	var_export($showpreview); echo ' ; ';
+	var_export($prescale); echo ' ; ';
+	var_export($pdfscaleprev); echo ' ; ';
+	var_export($thumbsize); echo '<hr />';
+	
+	if ($extern!='1') {
+		echo "<fieldset class='text'><h1>".returnIntLang('media '.$mediafolder.' headline')."</h1></fieldset>\n";
+	} ?>
 	<script src="/<?php echo $_SESSION['wspvars']['wspbasedir']; ?>/data/script/filemanagement/fileuploader.js" type="text/javascript"></script>
-	<script type="text/javascript">
-	<!--
+	<script>
 	
 	function delFile(fileFieldId) {
 		if(confirm('<?php echo returnIntLang('msgbox really delete file', false); ?>')) {
@@ -291,7 +286,7 @@ $sysequal = (intval($filecount) == $m_res['num']);
 			}
 		}
 	
-	function createUploader(uid) {
+	function createUploader(uid, onComplete = function () {}) {
 		var uploadtarget = document.getElementById('uploadtarget_' + uid).value;
 		var setautoscale = document.getElementById('autoscale').value;
 		var setthumbsize = document.getElementById('thumbsize').value;
@@ -334,6 +329,7 @@ $sysequal = (intval($filecount) == $m_res['num']);
 		    	targetfolder: uploadtarget,
 		    	mediafolder: '<?php echo $mediafolder; ?>',
 		    	},
+			onComplete: onComplete,
 			minSizeLimit: 0, // min size
 			debug: true
            });
@@ -442,7 +438,7 @@ $sysequal = (intval($filecount) == $m_res['num']);
 		document.getElementById('changerenfilepath').value=document.getElementById('frommediafolder').value + document.getElementById('uploadpath').value;
 		document.getElementById('changeoldfilename').value=document.getElementById('fileimg' + fileFieldId).value;
 		document.getElementById('fileid').value=fileFieldId;
-		}
+	}
 	
 	function setNewFileName(fileFieldId) {
 		saveNewFileName(document.getElementById('newfilename').value, fileFieldId, document.getElementById('frommediafolder').value + document.getElementById('uploadpath').value, document.getElementById('fileimg' + fileFieldId).title);
@@ -582,40 +578,24 @@ $sysequal = (intval($filecount) == $m_res['num']);
 			}
 		}
 		
-    // -->
 	</script>
-	<fieldset>
-		<legend><?php echo returnIntLang('media search legend', true); ?></legend>
-		<ul style="float: right; list-style-type: none;" id="displaylist_display">
-			<li style="float: left;"><?php echo returnIntLang('media displaylist display', false); ?>&nbsp;</li>
-			<li style="float: left;"><span class="bubblemessageholder"><span class="bubblemessage <?php if($basedisplay!='list') echo "orange"; ?>" id="displaylist_list" onclick="setDisplayList('list');" style="cursor: pointer;"><?php echo returnIntLang('bubble list', false); ?></span></span>&nbsp;</li>
-			<li style="float: left; display: none;"><span class="bubblemessageholder"><span class="bubblemessage <?php if($basedisplay!='box') echo "orange"; ?>" id="displaylist_box" onclick="setDisplayList('box');" style="cursor: pointer;"><?php echo returnIntLang('bubble box', false); ?></span></span>&nbsp;</li>
-			<li style="float: left;"><span class="bubblemessageholder"><span class="bubblemessage <?php if($basedisplay!='tinybox') echo "orange"; ?>" id="displaylist_tinybox" onclick="setDisplayList('tinybox');" style="cursor: pointer;"><?php echo returnIntLang('bubble tinybox', false); ?></span></span>&nbsp;</li>
-		</ul>
-		<ul style="float: right; list-style-type: none;" id="displaylist_sort">
-			<li style="float: left;"><?php echo returnIntLang('media displaylist sort', false); ?>&nbsp;</li>
-			<li style="float: left;"><span class="bubblemessageholder"><span class="bubblemessage <?php if($basesort!='name') echo "orange"; ?>" id="sortlist_name" onclick="setSortList('name');" style="cursor: pointer;"><?php echo returnIntLang('bubble name', false); ?></span></span>&nbsp;</li>
-			<li style="float: left;"><span class="bubblemessageholder"><span class="bubblemessage <?php if($basesort!='date') echo "orange"; ?>" id="sortlist_date" onclick="setSortList('date');" style="cursor: pointer;"><?php echo returnIntLang('bubble date', false); ?></span></span>&nbsp;</li>
-			<li style="float: left;"><span class="bubblemessageholder"><span class="bubblemessage <?php if($basesort!='size') echo "orange"; ?>" id="sortlist_size" onclick="setSortList('size');" style="cursor: pointer;"><?php echo returnIntLang('bubble size', false); ?></span></span>&nbsp;</li>
-		</ul>
-		<ul style="list-style-type: none;">
-			<li><input id="searchlist" value="" style="width: 50%;" onchange="setSearchList(this.value);" onblur="setSearchList(this.value);"></li>
-		</ul>
-		<input type="_hidden" id="countlist" value="10000" />
-		<input type="_hidden" id="displaylist" value="<?php echo $basedisplay; ?>" />
-		<input type="_hidden" id="sortlist" value="<?php echo $basesort; ?>" />
-		<input type="_hidden" id="activefolder" value="" />
-		<input type="_hidden" id="activeupload" value="" />
-		<input type="_hidden" id="keypress" value="" />
-		<input type="_hidden" id="activelist" value="/media/<?php echo $mediafolder; ?>/" />
-	</fieldset>
-
+	<input type="_hidden" id="displaylist" value="<?php echo $basedisplay; ?>" />
+	<input type="_hidden" id="activefolder" value="" placeholder="activefolder" />
+	<input type="_hidden" id="activeupload" value="" placeholder="activeupload" />
+	<input type="_hidden" id="keypress" value="" placeholder="keypress" />
+	<input type="_hidden" id="activelist" value="/media/<?php echo $mediafolder; ?>/" />
 		<div class="row">
 			<div class="col-8">
 				<div class="card">
 					<div class="card-header">
-						<?php echo cardOpenerCloser(returnIntLang('media uploadprefs', true), 'mediaprefs'); ?>
+						<strong><?php echo returnIntLang('media uploadprefs', true); ?></strong>
 					</div>
+					<?php
+					
+					$autoscale = false;
+				    $thumbsize = false;
+					
+					?>
 					<div class="card-body" id="mediaprefs">
 						<div class="row">
 							<div class="col">
@@ -629,17 +609,19 @@ $sysequal = (intval($filecount) == $m_res['num']);
 									</div>
 								</label>
 							</div>
-							<div class="col">
-								<label class="d-inline">
-									<?php echo returnIntLang('media preview size', true); ?>
-									<div class="input-group">
-										<input id="autoscale" name="autoscale" onchange="updateUpload(document.getElementById('activeupload').value);" value="<?php echo $prescale; ?>" class="form-control" />
-										<div class="input-group-append">
-											<span class="input-group-text" id="basic-addon2">px x px</span>
+							<?php if ($_SESSION['wspvars']['upload']['thumbs'] ?? false) { ?>
+								<div class="col">
+									<label class="d-inline">
+										<?php echo returnIntLang('media preview size', true); ?>
+										<div class="input-group">
+											<input id="autoscale" name="autoscale" onchange="updateUpload(document.getElementById('activeupload').value);" value="<?php echo $prescale; ?>" class="form-control" />
+											<div class="input-group-append">
+												<span class="input-group-text" id="basic-addon2">px x px</span>
+											</div>
 										</div>
-									</div>
-								</label>
-							</div>
+									</label>
+								</div>
+							<?php } ?>
 							<?php if ($_SESSION['wspvars']['upload']['thumbs'] ?? false) { ?>
 								<div class="col">
 									<label class="d-inline">
@@ -660,7 +642,7 @@ $sysequal = (intval($filecount) == $m_res['num']);
 			<div class="col-4">
 				<div class="card">
 					<div class="card-header">
-						<?php echo cardOpenerCloser(returnIntLang('media displayprefs', true), 'displayprefs'); ?>
+						<strong><?php echo returnIntLang('media displayprefs', true); ?></strong>
 					</div>
 					<div class="card-body" id="displayprefs">
 						<div class="row">
@@ -684,18 +666,14 @@ $sysequal = (intval($filecount) == $m_res['num']);
 		</div>
 
 	<?php
-    $autoscale = false;
-    $thumbsize = false;
 
     if(array_key_exists('wspvars', $_SESSION) && array_key_exists('upload', $_SESSION['wspvars']) && ((array_key_exists('scale', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['scale']) || (array_key_exists('thumbs', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['thumbs']) || (array_key_exists('preview', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['preview']))): ?>
 		<fieldset id="uploadprefs">
-			<legend><?php echo returnIntLang('media uploadprefs', true); ?></legend>
 			<table class="tablelist">
 				<tr>
 					<?php 
                     
                     if(array_key_exists('wspvars', $_SESSION) && array_key_exists('upload', $_SESSION['wspvars']) && ((array_key_exists('scale', $_SESSION['wspvars']['upload']) && $_SESSION['wspvars']['upload']['scale']))): ?>
-					<td class="tablecell two"><?php echo returnIntLang('media autoscale', true); ?></td>
 					<td class="tablecell two"><input id="autoscale" name="autoscale" onchange="updateUpload(document.getElementById('activeupload').value);" value="<?php echo $prescale; ?>" style="width: 10em;" /> PX x PX</td>
 					<?php 
                     
@@ -720,16 +698,12 @@ $sysequal = (intval($filecount) == $m_res['num']);
 				</tr>
 			</table>
 		</fieldset>
-    <?php endif; flush(); flush(); ?>
-	<?php if($autoscale===false) { echo "<input type='hidden' id='autoscale' name='autoscale' value='5000x5000' />"; } ?>
-    <?php if($thumbsize===false) { echo "<input type='hidden' id='thumbsize' name='thumbsize' value='500x500' />"; } ?>
-	<fieldset id="filesearch" style="display: none;"></fieldset>
-
-	<?php if ($extern!='1' && !$sysequal) { ?>
-		<form id="readstructure"><input type="_hidden" name="op" value='readstructure'><input type="_hidden" name="folder" value="<?php echo $mediafolder; ?>" /></form>
-		<fieldset class="options innerfieldset"><p><a onclick="document.getElementById('readstructure').submit();" class="greenfield" title="<?php echo $sysinfo; ?>"><?php echo returnIntLang('filesystem reroll1'); ?> (<?php echo $filecount." ".returnIntLang('str files'); ?>) <?php echo returnIntLang('filesystem reroll2'); ?></a></p></fieldset>
-	<?php } ?>
-
+    <?php endif;
+	
+	if ($autoscale === false) { echo "<input type='hidden' id='autoscale' name='autoscale' value='5000x5000' />"; }
+	if ($thumbsize === false) { echo "<input type='hidden' id='thumbsize' name='thumbsize' value='500x500' />"; } 
+	
+	?>
 	<input type="_hidden" name="savefiledesc" id="savefiledesc" value="" />
 	<form name="viewfile" id="viewfile" action="<?php echo "/".$_SESSION['wspvars']['wspbasedir']."/mediadetails.php"; ?>" method="post" enctype="multipart/form-data">
 		<input type="_hidden" name="showfile" id="detailfilename" value="" />
@@ -773,23 +747,29 @@ $sysequal = (intval($filecount) == $m_res['num']);
 		});
 	
 	</script>
-	<?php endif; ?>
-<?php
-$mediaListFolder = '/media/' . $mediafolder . '/' . trim($path, '/');
-?>
-<p id="mediatable-error" role="status" hidden></p>
-<table id="mediatable" class="mediablocks" data-folder="<?php echo htmlspecialchars($mediaListFolder, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
-	<thead>
-		<tr>
-			<th>Ordner</th>
-			<th>Vorschau</th>
-			<th>Name</th>
-			<th>Größe</th>
-			<th>Datum</th>
-		</tr>
-	</thead>
-	<tbody></tbody>
-</table>
+	<?php endif; 
+	
+	$mediaListFolder = '/media/' . $mediafolder . '/' . trim($path, '/');
+
+	?>
+	<p id="mediatable-error" role="status" hidden></p>
+	<div id="mediatable-upload" class="mb-3" hidden>
+		<input type="hidden" id="uploadtarget_mediatable">
+		<div id="uploader_mediatable"></div>
+		<ul id="uploaditems_mediatable" class="qq-upload-list"></ul>
+	</div>
+	<table id="mediatable" class="mediablocks" data-folder="<?php echo htmlspecialchars($mediaListFolder, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
+		<thead>
+			<tr>
+				<th>Ordner</th>
+				<th>Vorschau</th>
+				<th>Name</th>
+				<th>Größe</th>
+				<th>Datum</th>
+			</tr>
+		</thead>
+		<tbody></tbody>
+	</table>
 
 <script>
 const mediaTable = $('#mediatable');
@@ -801,6 +781,8 @@ $('#mediatable-view').on('change', function () {
 
 let currentMediaFolder = mediaTable.attr('data-folder');
 let requestedMediaFolder = currentMediaFolder;
+const mediaUpload = document.getElementById('mediatable-upload');
+const mediaUploadTarget = document.getElementById('uploadtarget_mediatable');
 const mediaDataTable = mediaTable.DataTable({
 	lengthMenu: [24, 48, 72, 96, 120],
 	ajax: function (_request, callback) {
@@ -811,11 +793,17 @@ const mediaDataTable = mediaTable.DataTable({
                 { folder: folder }
             ).done(function (listing) {
 				if (Array.isArray(listing.folder) && Array.isArray(listing.files)) {
-					currentMediaFolder = folder;
-					const rows = listing.folder.map(entry => ({ ...entry, isFolder: true })).concat(listing.files);
+					currentMediaFolder = folder.replace(/\/+$/, '');
+					const rows = [
+						{ name: 'Ordner hinzufügen', action: 'add-folder', sortGroup: 1, size: null, modified: null },
+						...listing.folder.map(entry => ({ ...entry, isFolder: true, sortGroup: 2 })),
+						{ name: 'Datei hinzufügen', action: 'add-file', sortGroup: 3, size: null, modified: null },
+						...listing.files.map(entry => ({ ...entry, sortGroup: 4 }))
+					];
 					if (listing.parent) {
 						rows.unshift({
 							type: 0,
+							sortGroup: 0,
 							name: 'Nach oben',
 							target: listing.parent,
 							size: null,
@@ -838,7 +826,7 @@ const mediaDataTable = mediaTable.DataTable({
 		}
 	},
 	columns: [
-		{ data: 'type', className: 'type', visible: false, searchable: false },
+		{ data: 'sortGroup', className: 'type', visible: false, searchable: false },
 		{
 			data: 'preview',
 			defaultContent: '',
@@ -849,13 +837,17 @@ const mediaDataTable = mediaTable.DataTable({
 			createdCell: function (cell, preview, entry) {
 				const icon = document.createElement('i');
 				const opensFolder = entry.isFolder || entry.type === 0;
-				icon.className = opensFolder ? 'fa-solid fa-folder-closed' : 'fa-solid fa-file';
+				if (entry.action) {
+					icon.className = entry.action === 'add-folder' ? 'fa-solid fa-folder-plus' : 'fa-solid fa-file-circle-plus';
+				} else {
+					icon.className = opensFolder ? 'fa-solid fa-folder-closed' : 'fa-solid fa-file';
+				}
 				icon.setAttribute('aria-hidden', 'true');
 
-				if (opensFolder) {
+				if (opensFolder || entry.action) {
 					const button = document.createElement('button');
 					button.type = 'button';
-					button.className = 'media-folder-open';
+					button.className = entry.action ? 'media-folder-open media-add' : 'media-folder-open';
 					button.setAttribute('aria-label', entry.name);
 					button.append(icon);
 					cell.replaceChildren(button);
@@ -878,7 +870,10 @@ const mediaDataTable = mediaTable.DataTable({
 			createdCell: function (cell, name, entry) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                if (entry.isFolder || entry.type === 0) {
+                if (entry.action) {
+                    button.className = 'media-add btn btn-dark text-truncate font-normalize w-100';
+                    button.title = name;
+                } else if (entry.isFolder || entry.type === 0) {
                     button.className = 'media-folder-open btn btn-dark text-truncate font-normalize ';
                 } else {
                     button.className = 'media-file-open btn text-truncate font-normalize w-100 d-block';
@@ -915,10 +910,53 @@ const mediaDataTable = mediaTable.DataTable({
 	order: [[2, 'asc']]
 });
 
-mediaTable.on('click', '.media-folder-open', function () {
+mediaTable.on('click', '.media-folder-open:not(.media-add)', function () {
 	const entry = mediaDataTable.row($(this).closest('tr')).data();
 	requestedMediaFolder = entry.target ?? currentMediaFolder.replace(/\/+$/, '') + '/' + entry.name;
+	mediaUpload.hidden = true;
 	mediaDataTable.ajax.reload();
+});
+
+mediaTable.on('click', '.media-add', function () {
+	const entry = mediaDataTable.row($(this).closest('tr')).data();
+	const folder = currentMediaFolder;
+	if (entry.action === 'add-file') {
+		const target = folder + '/';
+		if (mediaUploadTarget.value !== target) {
+			mediaUploadTarget.value = target;
+			createUploader('mediatable', function (_id, _name, result) {
+				if (result.success && requestedMediaFolder.replace(/\/+$/, '') === folder) {
+					mediaDataTable.ajax.reload(null, false);
+				}
+			});
+		}
+		mediaUpload.hidden = false;
+		mediaUpload.querySelector('input[type="file"]')?.focus();
+		return;
+	}
+
+	const name = window.prompt('Name des neuen Ordners')?.trim();
+	if (!name) {
+		return;
+	}
+	if (/[\\/]/.test(name) || name === '.' || name === '..') {
+		window.alert('Bitte gib einen Ordnernamen ohne Pfad an.');
+		return;
+	}
+	function showCreateError() {
+		mediaTableError.text('Der Ordner konnte nicht hinzugefügt werden.').prop('hidden', false);
+	}
+	$.post('api/ajax.createnewdir.php', {
+		subdirto: folder + '/',
+		newdirname: name,
+		mediatype: folder.split('/')[2]
+	}).done(function (result) {
+		if (String(result).trim() !== '1') {
+			showCreateError();
+		} else if (requestedMediaFolder.replace(/\/+$/, '') === folder) {
+			mediaDataTable.ajax.reload(null, false);
+		}
+	}).fail(showCreateError);
 });
 </script>
 </div>

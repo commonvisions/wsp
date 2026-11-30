@@ -16,12 +16,7 @@ if (!empty($_SERVER['HTTP_REFERER'] ?? null)):
 	require $wspdir."/data/include/filesystemfuncs.inc.php";
 	require $wspdir."/data/include/errorhandler.inc.php";
 	require $wspdir."/data/include/siteinfo.inc.php";
-	?>
 
-<li class="tablecell head two"><?php echo returnIntLang('loginstat user'); ?></li>
-<li class="tablecell head two"><?php echo returnIntLang('loginstat last'); ?></li>
-<li class="tablecell head four"><?php echo returnIntLang('loginstat pos'); ?></li>
-<?php
 $showuser_sql = "SELECT s.`sid`, s.`timevar`, s.`logintime`, s.`position`, r.`realname` FROM `security` s, `restrictions` r WHERE s.`userid` = r.`rid` ORDER BY s.`timevar`";
 $showuser_res = doSQL($showuser_sql);
 
@@ -44,7 +39,7 @@ $userpositions = array(
 	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/scriptedit.php")) => "Verwaltung JavaScript",
 	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/menutemplate.php;id=0")) => "Verwaltung Men&uuml;templates",
 	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/selfvarsedit.php")) => "Verwaltung CMS Variablen",
-	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/templatesedit.php;id=0")) => "Verwaltung Templates",
+	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/templates.php;id=0")) => "Verwaltung Templates",
 	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/mediafile.php")) => "Bilddetails/Dateidetails",
 	
 	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/menuedit.php")) => "Seitenstruktur",
@@ -75,16 +70,19 @@ $userpositions = array(
 	str_replace("//", "/", str_replace("//", "/", "/".$_SESSION['wspvars']['wspbasediradd']."/".$_SESSION['wspvars']['wspbasedir']."/publisher.php")) => "Publisher"
 	);
 
-foreach ($showuser_res['set'] AS $surk => $surv) {
+foreach (($showuser_res['set'] ?? []) as $surv) {
 	// output users real name
-	echo "<li class=\"tablecell two\">";
+	echo "<tr><td>";
+	$name = htmlspecialchars(trim($surv["realname"]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	if (intval($surv["sid"])!=intval($_SESSION['wspvars']['actusersid'])):
-		echo "<input name=\"setfree[]\" id=\"setfree_".intval($surv["sid"])."\" type=\"checkbox\" value=\"".intval($surv["sid"])."\" />&nbsp;<label for=\"setfree_".intval($surv["sid"])."\">";
+		echo "<input name=\"setfree[]\" id=\"setfree_".intval($surv["sid"])."\" type=\"checkbox\" value=\"".intval($surv["sid"])."\" />&nbsp;<label for=\"setfree_".intval($surv["sid"])."\">".$name."</label>";
+	else:
+		echo $name;
 	endif;
-	echo trim($surv["realname"])."</label></li>";
+	echo "</td>";
 	// output last action date time
-	echo "<li class=\"tablecell two\">".date("Y-m-d H:i:s", intval($surv["timevar"]))."</li>";
-	echo "<li class=\"tablecell four\">";
+	echo "<td>".date("Y-m-d H:i:s", intval($surv["timevar"]))."</td>";
+	echo "<td>";
 	if (array_key_exists($surv["position"], $userpositions)):
 		echo $userpositions[$surv["position"]];
 	elseif(substr(str_replace("/".$_SESSION['wspvars']['wspbasedir']."/","/wsp/",trim($surv["position"])),5,15)=="contentedit.php"):
@@ -93,7 +91,7 @@ foreach ($showuser_res['set'] AS $surk => $surv) {
 		$cid_sql = "SELECT m.`description` FROM `content` AS `c`, `menu` AS `m` WHERE c.`cid` = ".intval($cidpos[1])." AND c.`mid` = m.`mid`";
 		$cid_res = doResultSQL($cid_sql);
 		if ($cid_res!==false):
-			echo "<em>".trim($cid_res)."</em>";
+			echo "<em>".htmlspecialchars(trim($cid_res), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</em>";
 		endif;
 	elseif(substr(str_replace("/".$_SESSION['wspvars']['wspbasedir']."/","/wsp/",trim($surv["position"])),5,19)=="menueditdetails.php"):
 		echo "Seiteneinstellungen bearbeiten";
@@ -101,12 +99,12 @@ foreach ($showuser_res['set'] AS $surk => $surv) {
 		$cid_sql = "SELECT `description` FROM `menu` WHERE `mid` = ".intval($cidpos[1]);
 		$cid_res = doResultSQL($cid_sql);
 		if ($cid_res!==false):
-			echo "<em>".trim($cid_res)."</em>";
+			echo "<em>".htmlspecialchars(trim($cid_res), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</em>";
 		endif;
 	else:
-		echo trim($surv["position"]);
+		echo htmlspecialchars(trim($surv["position"]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	endif;
-	echo "</li>";
+	echo "</td></tr>";
 }
 endif;
 // EOF ?>

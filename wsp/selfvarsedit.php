@@ -111,28 +111,31 @@ function checkEditFields() {
 			echo "<p>Es sind noch keine Variablen definiert!</p>\n";
 		else:
 		?>
-		<table class="tablelist">
-		<tr>
-			<td class="tablecell two head"><?php echo returnIntLang('selfvars varname'); ?></td>
-			<td class="tablecell two head"><?php echo returnIntLang('selfvars vartype'); ?></td>
-			<td class="tablecell two head"><?php echo returnIntLang('str usage'); ?></td>
-			<td class="tablecell two head"><?php echo returnIntLang('str action'); ?></td>
-		</tr>
+		<table class="datatable table table-striped" data-order="[]">
+			<thead>
+				<tr>
+					<th><?php echo returnIntLang('selfvars varname'); ?></th>
+					<th><?php echo returnIntLang('selfvars vartype'); ?></th>
+					<th><?php echo returnIntLang('str usage'); ?></th>
+					<th data-dt-order="disable"><?php echo returnIntLang('str action'); ?></th>
+				</tr>
+			</thead>
+			<tbody>
 		<?php
 		
         foreach ($selfvars_res['set'] AS $svrk => $svrv) {
 			echo "<tr>\n";
-			echo "\t<td class=\"tablecell two\"><a href=\"".$_SERVER['PHP_SELF']."?op=edit&id=".$svrv['id']."\">".$svrv['name']."</a></td>";
+			echo "\t<td><a href=\"".$_SERVER['PHP_SELF']."?op=edit&id=".$svrv['id']."\">".$svrv['name']."</a></td>";
 
 			$checkfortags = strip_tags($svrv['selfvar']);
 			if ($checkfortags==$svrv['selfvar']):
-				echo "<td class=\"tablecell two\">".returnIntLang('selfvars text')."</td>";
+				echo "<td>".returnIntLang('selfvars text')."</td>";
 			else:
 				$checkforphp = stristr($svrv['selfvar'], "?>"); ?>
 				<?php if ($checkforphp==FALSE):
-					echo "<td class=\"tablecell two\">".returnIntLang('selfvars html')."</td>";
+					echo "<td>".returnIntLang('selfvars html')."</td>";
 				else:
-					echo "<td class=\"tablecell two\">".returnIntLang('selfvars php')."</td>";
+					echo "<td>".returnIntLang('selfvars php')."</td>";
 				endif;
 			endif;
 			
@@ -140,16 +143,16 @@ function checkEditFields() {
 			$useselfvars_res = doSQL($useselfvars_sql);
 			
 			if ($useselfvars_res['num']!=0):
-				echo "<td class=\"tablecell two\">";
+				echo "<td>";
 				foreach ($useselfvars_res['set'] AS $usvrk => $usvrv):
-					echo "<a href=\"templatesedit.php?op=edit&id=".intval($usvrv['id'])."\">".trim($usvrv['name'])."</a><br />";
+					echo "<a href=\"templates.php?op=edit&id=".intval($usvrv['id'])."\">".trim($usvrv['name'])."</a><br />";
 				endforeach;
 				echo "</td>";
 			else:
-				echo "<td class=\"tablecell two\">-</td>";
+				echo "<td>-</td>";
 			endif;
 
-			echo "<td class=\"tablecell two\">&nbsp;<a href=\"".$_SERVER['PHP_SELF']."?op=edit&id=".$svrv['id']."\"><span class=\"bubblemessage orange\">".returnIntLang('bubble edit', false)."</span></a> <a href=\"".$_SERVER['PHP_SELF']."?op=delvar&id=".$svrv['id']."\" onclick=\"return confirm(unescape('Soll diese Variable wirklich gel%f6scht werden?";
+			echo "<td>&nbsp;<a href=\"".$_SERVER['PHP_SELF']."?op=edit&id=".$svrv['id']."\"><span class=\"bubblemessage orange\">".returnIntLang('bubble edit', false)."</span></a> <a href=\"".$_SERVER['PHP_SELF']."?op=delvar&id=".$svrv['id']."\" onclick=\"return confirm(unescape('Soll diese Variable wirklich gel%f6scht werden?";
 			if ($useselfvars_res['num']!=0):
 				echo " Das L%f6schen der Variable führt dazu, dass diese Variable auch aus den Templates gel%f6scht wird, in denen Sie in Verwendung ist.";
 			endif;
@@ -159,6 +162,7 @@ function checkEditFields() {
         }
 		
         ?>
+			</tbody>
 		</table>
 		<?php endif; ?>
 		</div>

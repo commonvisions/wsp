@@ -236,6 +236,22 @@ if (!class_exists('wspBase')) {
             }
         }
 
+        public function getWSPVars(string $varName = ''): mixed
+        {
+            if (empty(trim($varName))) {
+                $sql = "SELECT * FROM `wspproperties`";
+                $res = doSQL($sql);
+                $set = [];
+                if (isset($res['set'])) {
+                    foreach ($res['set'] as $elem) {
+                        $set[$elem['varname']] = $elem['varvalue'];
+                    }
+                }
+                return $set;
+            } else {
+                return trim(doResultSQL("SELECT `varvalue` FROM `wspproperties` WHERE `varname` = '" . escapeSQL(trim($varName)) . "'"));
+            }
+        }
 
     }
 }
