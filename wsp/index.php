@@ -252,60 +252,76 @@ if (array_key_exists('rights', $_SESSION['wspvars'] ?? []) && $loginindex===true
 if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && $loginindex===true): ?>
 	<div id="contentholder">
 		<div class="breadcrumb"><h1><?php echo returnIntLang('home dashboard'); ?></h1></div>
-		<fieldset class="text full"><p><?php echo returnIntLang('home info'); ?> <strong><?php echo $_SESSION['wspvars']['workspaceurl']; ?></strong>.</p>
-		<p><?php echo returnIntLang('home rights'); ?></p>
-		<p><?php echo returnIntLang('home faqhint'); ?></p>
-		<p><?php echo returnIntLang('home logouthint'); ?></p></fieldset>
-        <?php 
+		<div class="row">
+            <div class="col-12 col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        ...
+                    </div>
+                    <div class="card-body">
+                        <p><?php echo returnIntLang('home info'); ?> <strong><?php echo $_SESSION['wspvars']['workspaceurl']; ?></strong>.</p>
+                        <p><?php echo returnIntLang('home rights'); ?></p>
+                        <p><?php echo returnIntLang('home faqhint'); ?></p>
+                        <p><?php echo returnIntLang('home logouthint'); ?></p>
+                    </div>
+                </div>
+            </div>
+            <?php
+            if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && array_key_exists('contents', $_SESSION['wspvars']['rights']) && $_SESSION['wspvars']['rights']['contents']!=0): ?>
+            <div class="col-12 col-lg-6 col-xl-3">
+                <div class="card">
+                    <div class="card-header">
+                        <?php echo cardOpenerCloser(returnIntLang('home edited'), 'index_lasteditinfo_fieldset'); ?>
+                    </div>
+                    <div class="card-body" id="index_lasteditinfo_fieldset">
+                    <?php
 
-		if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && array_key_exists('contents', $_SESSION['wspvars']['rights']) && $_SESSION['wspvars']['rights']['contents']!=0): ?>
-		<fieldset class="text two first">
-			<legend><?php echo returnIntLang('home edited'); ?> <?php echo legendOpenerCloser('index_lasteditinfo_fieldset'); ?></legend>
-			<div id="index_lasteditinfo_fieldset">
-			<?php
-			
-			$lastedit_sql = "SELECT `cid`, `mid`, `lastchange` FROM `content` WHERE `lastchange` != 0 GROUP BY `mid`, `cid` ORDER BY `lastchange` DESC  LIMIT 0, 10"; 
-			$lastedit_res = doSQL($lastedit_sql);
-			
-			if ($lastedit_res['num']>0) {
-				foreach ($lastedit_res['set'] AS $lerk => $lerv) {
-					$menuinfo_sql = "SELECT `description` FROM `menu` WHERE `mid` = ".intval($lerv['mid']);
-					$menuinfo_res = doResultSQL($menuinfo_sql);
-					if ($menuinfo_res) {
-						echo "<p><em>".setUTF8($menuinfo_res)."</em> - ".returnIntLang('home edited text')." <em>";
-						echo date(returnIntLang("format date time", false), intval($lerv['lastchange']));
-						echo "</em></p>";
-					}
-				}
-			}
-			
-			?>
-			</div>
-		</fieldset>
-		<?php endif; ?>
-		<?php if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && array_key_exists('publisher', $_SESSION['wspvars']['rights']) && $_SESSION['wspvars']['rights']['publisher']!=0): ?>
-		<fieldset class="text two second">
-			<legend><?php echo returnIntLang('home published'); ?> <?php echo legendOpenerCloser('index_lastpublishinfo_fieldset'); ?></legend>
-			<div id="index_lastpublishinfo_fieldset">
-			<?php
-			
-			$menuinfo_sql = "SELECT `description`, `changetime` FROM `menu` WHERE `contentchanged` != 1 ORDER BY `changetime` DESC LIMIT 0, 10";
-			$menuinfo_res = doSQL($menuinfo_sql);
-			
-			if ($menuinfo_res['num']>0) {
-				foreach ($menuinfo_res['set'] AS $mirk => $mirv) {
-					echo "<p><em>".$mirv['description']."</em>";
-					if (intval($mirv['changetime'])>0) {
-						echo " - ".returnIntLang('home published text')." <em>".date(returnIntLang("format date time", false), intval($mirv['changetime']))."</em></p>";
+                    $lastedit_sql = "SELECT `cid`, `mid`, `lastchange` FROM `content` WHERE `lastchange` != 0 GROUP BY `mid`, `cid` ORDER BY `lastchange` DESC  LIMIT 0, 10";
+                    $lastedit_res = doSQL($lastedit_sql);
+
+                    if ($lastedit_res['num']>0) {
+                        foreach ($lastedit_res['set'] AS $lerk => $lerv) {
+                            $menuinfo_sql = "SELECT `description` FROM `menu` WHERE `mid` = ".intval($lerv['mid']);
+                            $menuinfo_res = doResultSQL($menuinfo_sql);
+                            if ($menuinfo_res) {
+                                echo "<p><em>".setUTF8($menuinfo_res)."</em> - ".returnIntLang('home edited text')." <em>";
+                                echo date(returnIntLang("format date time", false), intval($lerv['lastchange']));
+                                echo "</em></p>";
+                            }
+                        }
                     }
-                }
-            }
-			
-			?>
-			</div>
-		</fieldset>
-		<?php endif; ?>
-		<hr class="clearbreak" />
+
+                    ?>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+            <?php if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSION['wspvars']) && array_key_exists('publisher', $_SESSION['wspvars']['rights']) && $_SESSION['wspvars']['rights']['publisher']!=0): ?>
+            <div class="col-12 col-lg-6 col-xl-3">
+                <div class="card">
+                    <legend><?php echo returnIntLang('home published'); ?> <?php echo legendOpenerCloser('index_lastpublishinfo_fieldset'); ?></legend>
+                    <div id="index_lastpublishinfo_fieldset">
+                    <?php
+
+                    $menuinfo_sql = "SELECT `description`, `changetime` FROM `menu` WHERE `contentchanged` != 1 ORDER BY `changetime` DESC LIMIT 0, 10";
+                    $menuinfo_res = doSQL($menuinfo_sql);
+
+                    if ($menuinfo_res['num']>0) {
+                        foreach ($menuinfo_res['set'] AS $mirk => $mirv) {
+                            echo "<p><em>".$mirv['description']."</em>";
+                            if (intval($mirv['changetime'])>0) {
+                                echo " - ".returnIntLang('home published text')." <em>".date(returnIntLang("format date time", false), intval($mirv['changetime']))."</em></p>";
+                            }
+                        }
+                    }
+
+                    ?>
+                    </div>
+                </div>
+            </div>
+    		<?php endif; ?>
+        </div>
+        <hr class="clearbreak" />
 	<?php else: ?>
 		<div id="logincontent">
 			<?php 
@@ -314,42 +330,48 @@ if (array_key_exists('wspvars', $_SESSION) && array_key_exists('rights', $_SESSI
 				unset($_COOKIE['wspautologin']);
 			}
 
-            ?><div id="logo">
-                <div class="icon">
-                    <div class="outline">
-                        <i class="fa-solid fa-eye fa-xs fa-canvas-roomy"></i>
-                    </div>
-                </div>
-                <div class="text">
-                    <span class="w">W</span>
-                    <span class="s">S</span>
-                    <span class="p">P</span>
-                    <span class="seven">7</span>
-                </div>
-            </div><?php
-
-			(new wspBase())->showWSPMessages(echo: true);
+            (new wspBase())->showLogo(echo: true);
+            (new wspBase())->showWSPMessages(echo: true);
 		
-			if (array_key_exists('cookiecheck', $_SESSION) && $_SESSION['cookiecheck']=="requested"): 
-				echo returnIntLang('login please log in')." ";
+			if (array_key_exists('cookiecheck', $_SESSION) && $_SESSION['cookiecheck']=="requested"):
+
+                echo '<div class="card"><div class="card-body"><p>' ;
+                echo returnIntLang('login please log in')." ";
 				echo returnIntLang('login pass requested', true); 
 				echo " <a href=\"index.php\">".returnIntLang('login return to login', true)."</a>";
-			elseif (array_key_exists('cookiecheck', $_SESSION) && $_SESSION['cookiecheck']=="pass"): 
-				echo returnIntLang('login request pass emailinfo', true); 
-				?>
+                echo '</p></div></div>';
+
+			elseif (array_key_exists('cookiecheck', $_SESSION) && $_SESSION['cookiecheck']=="pass"):
+
+				echo '<div class="card"><div class="card-body"><p>' ;
+                echo returnIntLang('login request pass emailinfo', true);
+				echo '</p></div></div>';
+
+                ?>
 				<form action="<?php echo $_SERVER['PHP_SELF']; ?>" method="POST" id="passrequest" name="passrequest">
-				<fieldset>
-					<legend><?php echo returnIntLang('login request pass', true); ?></legend>
-					<table class="tablelist">
-						<tr>
-							<td class="tablecell four"><?php echo returnIntLang('str email', true); ?></td>
-							<td class="tablecell four"><input name="loginmail" id="loginmail" type="text" value="<?php if (isset($_POST['loginmail'])) echo $_POST['loginmail']; ?>" class="one full" /></td>
-						</tr>
-					</table>
-				</fieldset>
-				<fieldset class="options">
-					<p><input name="requestfield" type="hidden" value="go"><a href="#" onclick="document.getElementById('passrequest').submit();" class="greenfield"><?php echo returnIntLang('str request', true); ?></a> <a href="index.php" class="orangefield"><?php echo returnIntLang('str cancel', true); ?></a></p>
-				</fieldset>
+				<div class="card">
+					<div class="card-header"><?php echo returnIntLang('login request pass', true); ?></div>
+					<div class="card-body">
+                        <div class="row">
+                            <div class="col">
+                                <label>
+                                    <?php echo returnIntLang('str email', true); ?>
+                                    <input name="loginmail" id="loginmail" type="text" value="" autocomplete="false" class="form-control" />
+                                </label>
+                            </div>
+                        </div>
+	                </div>
+                    <div class="card-footer">
+                        <div class="row">
+                            <div class="col">
+                                <input name="requestfield" type="hidden" value="go"><a href="#" onclick="document.getElementById('passrequest').submit();" class="btn btn-success w-100"><?php echo returnIntLang('str request', true); ?></a>
+                            </div>
+                            <div class="col">
+                                <a class="btn btn-secondary w-100" href="index.php"><?php echo returnIntLang('str cancel', true); ?></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 				</form>
 			<?php else: 
 				
