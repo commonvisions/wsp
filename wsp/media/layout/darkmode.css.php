@@ -18,6 +18,10 @@ a {
     color: lightblue !important;
 }
 
+#logo {
+	background: none;
+}
+
 /** BootStrap redefinitions */
 
 .text-wsp-primary {
@@ -38,13 +42,10 @@ a {
   background-color: #C5D1D9 !important;
 }
 
-.btn-square {
-	aspect-ratio: 1/1;
-}
-
-.btn-xs {
-	padding: 0.15rem 0.3rem 0.05rem 0.3rem;
-	font-size: 0.75rem;
+.card {
+	background-color: #171717;
+	background-clip: border-box;
+	border: 1px solid rgba(200,200,200,.125);
 }
 
 .card-header {
@@ -52,24 +53,9 @@ a {
 	padding: .45rem 1.25rem;
 }
 
-.card-body > :last-child {
-    margin-bottom: 0;
-}
-
 .breadcrumb {
 	background-color: rgba(0, 153, 255, 0.25);
 	color: lightgrey;
-	h1 {
-		font-size: 0.9rem;
-		padding: 0;
-		margin: 0;
-		display: inline-block;
-		margin-right: 0.25rem;
-	}
-
-	h1::before {
-		content: '» ';
-	}
 }
 
 .striped > .row:nth-of-type(odd) {
@@ -84,8 +70,22 @@ a {
 	margin-right: -1.4rem;
 }
 
+/* forms */
+
+.form-control, 
+.form-control:focus {
+background-color: #495057;
+color: #fff;
+border-color: #80bdff;
+outline: 0;
+box-shadow: 0 0 0 .2rem rgba(0,123,255,.25);
+}
+
+
 /* fieldsets */
-	
+
+
+
 fieldset { padding: 0.5%; margin: 5px 0px; border: 1px solid #D3DDE3; -webkit-border-radius: 4px; -moz-border-radius: 4px; border-radius: 4px; }
 fieldset.halffield.left { position: relative; width: 48%; float: left; margin: 0px; margin-right: 2%; margin-bottom: 5px; }
 fieldset.halffield.right { position: relative; margin: 0px; margin-bottom: 5px; }
@@ -1031,31 +1031,6 @@ fieldset.halffield.left {
 	}
 
 /* Bootstrap Preview */
-
-.form-control {
-display: block;
-width: 100%;
-height: 34px;
-padding: 6px 12px;
-font-size: 14px;
-line-height: 1.42857143;
-color: #555;
-background-color: #fff;
-background-image: none;
-border: 1px solid #ccc;
--webkit-transition: border-color ease-in-out .15s, -webkit-box-shadow ease-in-out .15s;
--o-transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
-transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
--webkit-border-radius: 2px;
--moz-border-radius: 2px;
-border-radius: 2px;
-border-color: #e1e3ea;
-background-color: #fcfcfc;
-color: #5e6773;
--webkit-box-sizing: border-box;
--moz-box-sizing: border-box;
-box-sizing: border-box;
-}
 
 textarea.form-control {
     resize: vertical;
