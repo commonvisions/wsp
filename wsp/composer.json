@@ -8,6 +8,7 @@
         "ext-gd": "*",
         "twbs/bootstrap": "^4.0",
         "datatables.net/datatables.net-dt": "^3.0",
+        "datatables.net/datatables.net-buttons-dt": "4.*",
         "fortawesome/font-awesome": "^7.3",
         "components/jquery": "^3.0",
         "components/jqueryui": "^1",

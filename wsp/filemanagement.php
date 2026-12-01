@@ -288,8 +288,8 @@ if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "500x500"; endif;
 	
 	function createUploader(uid, onComplete = function () {}) {
 		var uploadtarget = document.getElementById('uploadtarget_' + uid).value;
-		var setautoscale = document.getElementById('autoscale').value;
-		var setthumbsize = document.getElementById('thumbsize').value;
+		var setautoscale = document.getElementById('autoscale')?.value ?? '1600x900';
+		var setthumbsize = document.getElementById('thumbsize')?.value ?? '300';
 		var uploader = new qq.FileUploader({
 			element: document.getElementById('uploader_' + uid),
 			listElement: document.getElementById('uploaditems_' + uid),
@@ -587,7 +587,6 @@ if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "500x500"; endif;
 	<input type="_hidden" id="displaylist" value="<?php echo $basedisplay; ?>" />
 	<input type="_hidden" id="activefolder" value="" placeholder="activefolder" />
 	<input type="_hidden" id="activeupload" value="" placeholder="activeupload" />
-	<input type="_hidden" id="keypress" value="" placeholder="keypress" />
 	<input type="_hidden" id="activelist" value="/media/<?php echo $mediafolder; ?>/" />
 		<div class="row">
 			<div class="col-8">
@@ -663,6 +662,13 @@ if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "500x500"; endif;
 									<label class="custom-control-label" for="preview-view">Vorschaubild</label>
 								</div>
 							</div>
+							<div class="col-12 mt-2">
+								<div id="mediatable-sort" class="btn-group btn-group-sm" role="group" aria-label="Dateiliste sortieren">
+									<button type="button" class="btn btn-outline-secondary" data-sort-column="2" aria-controls="mediatable" aria-pressed="false">Name<span></span></button>
+									<button type="button" class="btn btn-outline-secondary" data-sort-column="3" aria-controls="mediatable" aria-pressed="false">Gr&ouml;&szlig;e<span></span></button>
+									<button type="button" class="btn btn-outline-secondary" data-sort-column="4" aria-controls="mediatable" aria-pressed="false">Datum<span></span></button>
+								</div>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -733,22 +739,6 @@ if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "500x500"; endif;
 					}
 				});
      		}}); $( ".movehandle" ).disableSelection();
-	
-		$(document).bind('keydown', function(e) {
-			if(e.keyCode==16){
-				// Ctrl pressed... do anything here...
-				document.getElementById('keypress').value = 'copy';
-				}
-			});	
-		$(document).bind('keyup', function(e) {
-			if(e.keyCode==16){
-				// Ctrl release… do anything here...
-				document.getElementById('keypress').value = '';
-				}
-			});	
-		
-		<?php if (isset($openmediaid) && $openmediaid!=''): echo "showFiles(".$openmediaid.")"; endif; ?>
-		
 		});
 	
 	</script>
@@ -758,13 +748,68 @@ if($thumbsize=="" || $thumbsize=="0"): $thumbsize = "500x500"; endif;
 
 	?>
 	<p id="mediatable-error" role="status" hidden></p>
-	<div id="mediatable-upload" class="mb-3" hidden>
-		<input type="hidden" id="uploadtarget_mediatable">
-		<div id="uploader_mediatable"></div>
-		<ul id="uploaditems_mediatable" class="qq-upload-list"></ul>
+	<div class="modal fade" id="mediatable-upload" tabindex="-1" aria-labelledby="mediatable-upload-title" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-scrollable">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title" id="mediatable-upload-title">Datei hinzuf&uuml;gen</h5>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Schlie&szlig;en">
+						<span aria-hidden="true">&times;</span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<input type="hidden" id="uploadtarget_mediatable">
+					<div id="uploader_mediatable"></div>
+					<ul id="uploaditems_mediatable" class="qq-upload-list"></ul>
+				</div>
+			</div>
+		</div>
 	</div>
+	<div class="modal fade" id="mediatable-add-folder" tabindex="-1" aria-labelledby="mediatable-add-folder-title" aria-hidden="true">
+		<div class="modal-dialog">
+			<form class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title" id="mediatable-add-folder-title">Ordner hinzuf&uuml;gen</h5>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Schlie&szlig;en">
+						<span aria-hidden="true">&times;</span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<label for="mediatable-folder-name">Ordnername</label>
+					<input type="text" id="mediatable-folder-name" class="form-control" required>
+					<p id="mediatable-folder-error" class="text-danger mt-2 mb-0" role="alert" hidden></p>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-dismiss="modal">Abbrechen</button>
+					<button type="submit" class="btn btn-primary">Ordner anlegen</button>
+				</div>
+			</form>
+		</div>
+	</div>
+	<div class="modal fade" id="mediatable-details" tabindex="-1" aria-labelledby="mediatable-details-title" aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-scrollable">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title text-break" id="mediatable-details-title"></h5>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Schlie&szlig;en">
+						<span aria-hidden="true">&times;</span>
+					</button>
+				</div>
+				<div class="modal-body" aria-live="polite"></div>
+			</div>
+		</div>
+	</div>
+	<style>
+		#mediatable.mediablocks[data-sort-column]:not([data-sort-column="2"]) td.name:not(.media-action-label),
+		#mediatable.mediablocks:not([data-sort-column="3"]) td.size,
+		#mediatable.mediablocks:not([data-sort-column="4"]) td.modified,
+		#mediatable.mediablocks td.media-action-label ~ td.size,
+		#mediatable.mediablocks td.media-action-label ~ td.modified {
+			display: none;
+		}
+	</style>
 	<table id="mediatable" class="mediablocks" data-folder="<?php echo htmlspecialchars($mediaListFolder, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
-		<thead>
+		<thead class="d-none">
 			<tr>
 				<th>Ordner</th>
 				<th>Vorschau</th>
@@ -786,9 +831,40 @@ $('#mediatable-view').on('change', function () {
 
 let currentMediaFolder = mediaTable.attr('data-folder');
 let requestedMediaFolder = currentMediaFolder;
-const mediaUpload = document.getElementById('mediatable-upload');
+const mediaUpload = $('#mediatable-upload');
+mediaUpload.on('shown.bs.modal', function () {
+	this.querySelector('input[type="file"]')?.focus();
+});
 const mediaUploadTarget = document.getElementById('uploadtarget_mediatable');
+const mediaFolderModal = $('#mediatable-add-folder');
+const mediaFolderName = $('#mediatable-folder-name');
+const mediaFolderError = $('#mediatable-folder-error');
+const mediaFolderSubmit = mediaFolderModal.find('button[type=submit]');
+let mediaFolderTarget;
+mediaFolderModal.on('shown.bs.modal', () => mediaFolderName.trigger('focus'));
+mediaFolderModal.on('hide.bs.modal', function (event) {
+	if (mediaFolderSubmit.prop('disabled')) {
+		event.preventDefault();
+	}
+});
+function addMediaMetadataButton(cell, _value, entry) {
+	if (entry.action || entry.type === 0 || !cell.textContent.trim()) {
+		return;
+	}
+	const button = document.createElement('button');
+	button.type = 'button';
+	const actionClass = entry.isFolder ? 'media-folder-open' : 'media-file-open';
+	button.className = actionClass + ' btn text-truncate font-normalize w-100 d-block';
+	button.textContent = cell.textContent;
+	button.setAttribute('aria-label', entry.name + ': ' + button.textContent);
+	cell.replaceChildren(button);
+}
+
 const mediaDataTable = mediaTable.DataTable({
+	language: {
+		url: './assets/js/datatables.de-DE.json',
+		lengthMenu: '_MENU_ Elemente anzeigen'
+	},
 	lengthMenu: [24, 48, 72, 96, 120],
 	ajax: function (_request, callback) {
 		mediaTableError.prop('hidden', true);
@@ -840,6 +916,7 @@ const mediaDataTable = mediaTable.DataTable({
 			searchable: false,
 			render: () => '',
 			createdCell: function (cell, preview, entry) {
+				cell.title = entry.name;
 				const icon = document.createElement('i');
 				const opensFolder = entry.isFolder || entry.type === 0;
 				if (entry.action) {
@@ -856,15 +933,21 @@ const mediaDataTable = mediaTable.DataTable({
 					button.setAttribute('aria-label', entry.name);
 					button.append(icon);
 					cell.replaceChildren(button);
-				} else if (preview) {
-					const image = document.createElement('img');
-					image.alt = '';
-					image.loading = 'lazy';
-					image.addEventListener('error', () => image.replaceWith(icon), { once: true });
-					image.src = preview;
-					cell.replaceChildren(image);
 				} else {
-					cell.replaceChildren(icon);
+					const button = document.createElement('button');
+					button.type = 'button';
+					button.className = 'media-file-open btn p-0 border-0';
+					button.setAttribute('aria-label', entry.name);
+					button.append(icon);
+					if (preview) {
+						const image = document.createElement('img');
+						image.alt = '';
+						image.loading = 'lazy';
+						image.addEventListener('error', () => image.replaceWith(icon), { once: true });
+						image.src = preview;
+						button.replaceChildren(image);
+					}
+					cell.replaceChildren(button);
 				}
 			}
 		},
@@ -873,6 +956,7 @@ const mediaDataTable = mediaTable.DataTable({
 			className: 'name text-center',
 			render: $.fn.dataTable.render.text(),
 			createdCell: function (cell, name, entry) {
+				cell.classList.toggle('media-action-label', Boolean(entry.action || entry.type === 0));
                 const button = document.createElement('button');
                 button.type = 'button';
                 if (entry.action) {
@@ -900,7 +984,8 @@ const mediaDataTable = mediaTable.DataTable({
 					return size + (size === 1 ? ' Datei' : ' Dateien');
 				}
 				return entry.sizeFormatted ?? (size + ' B');
-			}
+			},
+			createdCell: addMediaMetadataButton
 		},
 		{
 			data: 'modified',
@@ -908,17 +993,68 @@ const mediaDataTable = mediaTable.DataTable({
 			defaultContent: '',
 			render: (timestamp, type) => type === 'display' && timestamp !== null
 				? new Date(timestamp * 1000).toLocaleString('de-DE')
-				: timestamp
+				: timestamp,
+			createdCell: addMediaMetadataButton
 		}
 	],
 	orderFixed: { pre: [0, 'asc'] },
 	order: [[2, 'asc']]
 });
 
+const mediaSortButtons = $('#mediatable-sort button');
+function updateMediaSortButtons() {
+	const [[column, direction]] = mediaDataTable.order();
+	mediaTable.attr('data-sort-column', column);
+	mediaSortButtons.each(function () {
+		const active = Number(this.dataset.sortColumn) === column;
+		$(this).toggleClass('active', active).attr('aria-pressed', String(active));
+		this.querySelector('span').textContent = active ? (direction === 'asc' ? ' \u2191' : ' \u2193') : '';
+	});
+}
+
+mediaSortButtons.on('click', function () {
+	const column = Number(this.dataset.sortColumn);
+	const [[currentColumn, currentDirection]] = mediaDataTable.order();
+	const direction = column === currentColumn && currentDirection === 'asc' ? 'desc' : 'asc';
+	mediaDataTable.order([column, direction]).draw();
+	updateMediaSortButtons();
+});
+updateMediaSortButtons();
+
+mediaTable.on('click', '.media-file-open', function () {
+	const entry = mediaDataTable.row($(this).closest('tr')).data();
+	const modal = $('#mediatable-details');
+	const body = modal.find('.modal-body').text('Dateidetails werden geladen \u2026');
+	modal.find('.modal-title').text(entry.name);
+	function showDetailsError() {
+		body.text('Die Dateidetails konnten nicht geladen werden.');
+	}
+	const request = $.get('mediadetails.php', {
+		view: 'modal',
+		showfile: currentMediaFolder + '/' + entry.name
+	}, null, 'html').done(function (html) {
+		const content = $($.parseHTML(html)).filter('[data-media-details]');
+		if (content.length === 1) {
+			body.empty().append(content);
+		} else {
+			showDetailsError();
+		}
+	}).fail(function (_request, status) {
+		if (status !== 'abort') {
+			showDetailsError();
+		}
+	});
+	modal.one('hidden.bs.modal', () => {
+		request.abort();
+		body.empty();
+		this.focus();
+	});
+	modal.modal('show');
+});
+
 mediaTable.on('click', '.media-folder-open:not(.media-add)', function () {
 	const entry = mediaDataTable.row($(this).closest('tr')).data();
 	requestedMediaFolder = entry.target ?? currentMediaFolder.replace(/\/+$/, '') + '/' + entry.name;
-	mediaUpload.hidden = true;
 	mediaDataTable.ajax.reload();
 });
 
@@ -935,30 +1071,55 @@ mediaTable.on('click', '.media-add', function () {
 				}
 			});
 		}
-		mediaUpload.hidden = false;
-		mediaUpload.querySelector('input[type="file"]')?.focus();
+		mediaUpload.one('hidden.bs.modal', () => {
+			if (document.contains(this)) {
+				this.focus();
+			}
+		});
+		mediaUpload.modal('show');
 		return;
 	}
 
-	const name = window.prompt('Name des neuen Ordners')?.trim();
-	if (!name) {
+	mediaFolderTarget = folder;
+	mediaFolderName.val('');
+	mediaFolderError.prop('hidden', true);
+	mediaFolderModal.one('hidden.bs.modal', () => {
+		if (document.contains(this)) {
+			this.focus();
+		}
+	});
+	mediaFolderModal.modal('show');
+});
+
+mediaFolderModal.find('form').on('submit', function (event) {
+	event.preventDefault();
+	if (mediaFolderSubmit.prop('disabled')) {
 		return;
 	}
-	if (/[\\/]/.test(name) || name === '.' || name === '..') {
-		window.alert('Bitte gib einen Ordnernamen ohne Pfad an.');
+	const name = mediaFolderName.val().trim();
+	if (!name || /[\\/]/.test(name) || name === '.' || name === '..') {
+		mediaFolderError.text('Bitte gib einen Ordnernamen ohne Pfad an.').prop('hidden', false);
 		return;
 	}
+	const folder = mediaFolderTarget;
+	mediaFolderError.prop('hidden', true);
+	mediaFolderSubmit.prop('disabled', true);
 	function showCreateError() {
-		mediaTableError.text('Der Ordner konnte nicht hinzugefügt werden.').prop('hidden', false);
+		mediaFolderError.text('Der Ordner konnte nicht hinzugef�gt werden.').prop('hidden', false);
 	}
 	$.post('api/ajax.createnewdir.php', {
 		subdirto: folder + '/',
 		newdirname: name,
 		mediatype: folder.split('/')[2]
+	}).always(function () {
+		mediaFolderSubmit.prop('disabled', false);
 	}).done(function (result) {
 		if (String(result).trim() !== '1') {
 			showCreateError();
-		} else if (requestedMediaFolder.replace(/\/+$/, '') === folder) {
+			return;
+		}
+		mediaFolderModal.modal('hide');
+		if (requestedMediaFolder.replace(/\/+$/, '') === folder) {
 			mediaDataTable.ajax.reload(null, false);
 		}
 	}).fail(showCreateError);

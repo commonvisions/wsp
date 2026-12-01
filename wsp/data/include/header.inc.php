@@ -12,6 +12,17 @@ $darkModes = [
 	'true' => ['media' => 'screen', 'icon' => 'fa-moon', 'label' => 'Dunkel'],
 	'null' => ['media' => 'screen and (prefers-color-scheme: dark)', 'icon' => 'fa-circle-half-stroke', 'label' => 'System'],
 ];
+$darkModeUserId = (int) ($_SESSION['wspvars']['userid'] ?? 0);
+if ($darkModeUserId > 0 && !empty($_SESSION['wspvars']['usevar'])
+    && ($GLOBALS['wspDatabaseConnection'] ?? null) instanceof mysqli) {
+    require_once __DIR__ . '/wspuserproperties.inc.php';
+    $darkModeProperty = wspReadUserProperty($darkModeUserId, 'darkmode', fallbackToDefault: true);
+    $storedDarkMode = $darkModeProperty['varvalue'] ?? '';
+    if (in_array($storedDarkMode, ['true', 'false', 'null'], true)) {
+        $_SESSION['wspvars']['darkmode'] = json_decode($storedDarkMode);
+    }
+}
+
 $darkMode = match ($_SESSION['wspvars']['darkmode'] ?? null) {
 	false => 'false',
 	true => 'true',
@@ -38,6 +49,7 @@ if (!(isset($_POST['previewid']))):
 		<!-- WSP 6.27 ASSETS integration -->
 		<link rel="stylesheet" href="/<?php echo $wspDir; ?>/assets/css/bootstrap.min.css">
 		<link rel="stylesheet" href="/<?php echo $wspDir; ?>/assets/css/dataTables.dataTables.min.css">
+		<link rel="stylesheet" href="/<?php echo $wspDir; ?>/assets/css/buttons.dataTables.css">
 		<link rel="stylesheet" href="/<?php echo $wspDir; ?>/assets/css/select2.min.css">
 		<link rel="stylesheet" id="assets-fontawesome" href="/<?php echo $wspDir; ?>/assets/css/fontawesome.min.css">
 		<script src="/<?php echo $wspDir; ?>/assets/js/jquery.min.js"></script>
@@ -47,6 +59,8 @@ if (!(isset($_POST['previewid']))):
 		<script src="/<?php echo $wspDir; ?>/assets/js/bootstrap.bundle.min.js"></script>
 		<script src="/<?php echo $wspDir; ?>/assets/js/dataTables.min.js"></script>
 		<script src="/<?php echo $wspDir; ?>/assets/js/dataTables.dataTables.min.js"></script>
+		<script src="/<?php echo $wspDir; ?>/assets/js/dataTables.buttons.min.js"></script>
+		<script src="/<?php echo $wspDir; ?>/assets/js/buttons.dataTables.js"></script>
 		<script src="/<?php echo $wspDir; ?>/assets/js/select2.min.js"></script>
 		<!-- base desktop stylesheet -->
 		<link rel="stylesheet" href="/<?php echo $wspDir; ?>/media/layout/flexible.css.php" media="screen" type="text/css">

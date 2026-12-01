@@ -28,6 +28,9 @@ if (wspActiveUserType() < 1) {
     $respond(401, ['ok' => false, 'error' => 'not_authenticated']);
 }
 
+require_once __DIR__ . '/../data/include/wspuserproperties.inc.php';
+
+$userId = (int) $_SESSION['wspvars']['userid'];
 $validators = [
     'darkmode' => static fn(mixed $value): bool => $value === null || is_bool($value),
 ];
@@ -50,9 +53,25 @@ if ($method === 'POST') {
         $respond(422, ['ok' => false, 'error' => 'invalid_value']);
     }
 
+    if (!wspSaveUserProperty($userId, $name, $request['value'])) {
+        $respond(500, ['ok' => false, 'error' => 'save_failed']);
+    }
+
     $_SESSION['wspvars'][$name] = $request['value'];
     if (!session_write_close()) {
         $respond(500, ['ok' => false, 'error' => 'save_failed']);
+    }
+} else {
+    $property = wspReadUserProperty($userId, $name, fallbackToDefault: true);
+    if ($property === null) {
+        $respond(500, ['ok' => false, 'error' => 'read_failed']);
+    }
+    if ($property !== []) {
+        $value = json_decode((string) $property['varvalue'], true);
+        if (json_last_error() !== JSON_ERROR_NONE || !$validators[$name]($value)) {
+            $respond(500, ['ok' => false, 'error' => 'invalid_stored_value']);
+        }
+        $_SESSION['wspvars'][$name] = $value;
     }
 }
 

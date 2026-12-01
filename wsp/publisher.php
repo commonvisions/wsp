@@ -6,15 +6,8 @@
  * @version GIT
  */
 
-/* start session ----------------------------- */
-session_start();
 /* base includes ----------------------------- */
-require ("./data/include/usestat.inc.php");
-require ("./data/include/globalvars.inc.php");
-require ("./data/include/wsplang.inc.php");
-require ("./data/include/dbaccess.inc.php");
-if (file_exists("./data/include/ftpaccess.inc.php")) require ("./data/include/ftpaccess.inc.php");
-require ("./data/include/funcs.inc.php");
+require ("./data/include/generichead.inc.php");
 /* checkParamVar ----------------------------- */
 
 /* define actual system position ------------- */
@@ -40,6 +33,18 @@ elseif (isset($_POST) && array_key_exists('op', $_POST) && $_POST['op']=="cleara
 	$cpsql = "DELETE FROM `wspqueue` WHERE `done` = 0";
 	doSQL($cpsql);
 endif;
+
+if (isset($_POST['publisher_language_selection'])) {
+    $configuredLanguages = $_SESSION['wspvars']['tmplang']['languages']['shortcut'] ?? [];
+    $requestedLanguages = $_POST['publishlang'] ?? [];
+    $_POST['publishlang'] = is_array($requestedLanguages)
+        ? array_values(array_filter($configuredLanguages, static fn($language) => in_array($language, $requestedLanguages, true)))
+        : [];
+    if ($_POST['publishlang'] === []) {
+        unset($_POST['publishitem']);
+        addWSPMsg('errormsg', 'Bitte mindestens eine Sprache zur Ver&ouml;ffentlichung ausw&auml;hlen.');
+    }
+}
 
 if (array_key_exists('publishitem', $_POST) && is_array($_POST['publishitem']) && count($_POST['publishitem'])>0):
 	$setuptime = time();
@@ -279,38 +284,15 @@ function setToPublish(selectType) {
 // -->
 </script>
 <div id="contentholder">
-	<fieldset><?php 
-	// block to define workspace language
-	if ((array_key_exists('workspacelang', $_SESSION['wspvars']) && $_SESSION['wspvars']['workspacelang']=="") || (!(array_key_exists('workspacelang', $_SESSION['wspvars'])))):
-		$_SESSION['wspvars']['workspacelang'] = $worklang['languages']['shortcut'][0];
-	endif;
-	if (isset($_POST['workspacelang']) && $_POST['workspacelang']!=""):
-		$_SESSION['wspvars']['workspacelang'] = $_POST['workspacelang'];
-	endif;
-	
-	if (intval(count($worklang['languages']['shortcut']))>1):
-			?>
-			<form name="changeworkspacelang" id="changeworkspacelang" method="post" style="float: right;">
-			<select name="workspacelang" onchange="document.getElementById('changeworkspacelang').submit();">
-				<?php
-				
-				foreach ($worklang['languages']['shortcut'] AS $key => $value):
-					echo "<option value=\"".$worklang['languages']['shortcut'][$key]."\" ";
-					if ($_SESSION['wspvars']['workspacelang']==$worklang['languages']['shortcut'][$key]):
-						echo " selected=\"selected\"";
-					endif;
-					echo ">".$worklang['languages']['longname'][$key]."</option>";
-				endforeach;
-				
-				?>
-			</select>
-			</form>
-			<?php
-		endif;
-		
-	?><h1><?php echo returnIntLang('publisher headline'); ?></h1></fieldset>
 	<?php
-	
+	$publisherLanguages = array_values($_SESSION['wspvars']['tmplang']['languages']['shortcut'] ?? []);
+	$publisherLanguageNames = array_values($_SESSION['wspvars']['tmplang']['languages']['longname'] ?? []);
+	$publisherLanguage = $_SESSION['wspvars']['workspacelang'] ?? '';
+	if (!in_array($publisherLanguage, $publisherLanguages, true)) {
+		$publisherLanguage = $publisherLanguages[0] ?? 'de';
+	}
+	$publisherEscape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
 	$_SESSION['publishrun'] = 0;
 	
 	$queue_sql = "SELECT `id` FROM `wspqueue` WHERE `done` = 0 GROUP BY `param`, `id`";
@@ -338,272 +320,179 @@ function setToPublish(selectType) {
 		</fieldset>
 	<?php endif; ?>
 	<?php if ($_SESSION['wspvars']['rights']['publisher']<100): ?>
-	<fieldset>
-		<legend><?php echo returnIntLang('str legend'); ?> <?php echo legendOpenerCloser('wsplegend', 'closed'); ?></legend>
-		<div id="wsplegend" style="<?php echo $_SESSION['opentabs']['wsplegend']; ?>">
-			<p><?php echo returnIntLang('publisher intro desc', true); ?></p>
-		</div>
-	</fieldset>
-	<?php endif;
-	
-	// check for rights
-	
-	if (intval($_SESSION['wspvars']['rights']['design'])==1):
-	
-		// pruefung auf aktualisierungen in der css-datei seit letztem publishing
-			
-		$csschanges_sql = "SELECT `id`, `describ`, `file`, `cfolder`, `lastchange`, (`lastchange` > `lastpublish`) AS `changed` FROM `stylesheets` ORDER BY `lastchange` < `lastpublish`, `describ`";
-		$csschanges_res = doSQL($csschanges_sql);
-		
-		if ($csschanges_res['num']>0):
-			$aCSS = array();
-            foreach($csschanges_res['set'] AS $ccrk => $rowCSS):
-				$aCSS[] = array(
-					'id' => $rowCSS['id'],
-					'description' => trim($rowCSS['describ']),
-					'changed' => intval($rowCSS['changed']),
-                    'lastchange' => intval($rowCSS['lastchange']),
-					'filename' => trim($rowCSS['file']),
-					'foldername' => trim($rowCSS['cfolder'])
-					);
-				if (intval($rowCSS['changed'])==1): $csspubchanged = true; endif;
-            endforeach;
-    
-			?>
-			<fieldset id="css-changes">
-				<legend><?php echo returnIntLang('publisher css-files', true); ?> <?php if(isset($csspubchanged) && $csspubchanged===true): echo returnIntLang('unpublished changes'); endif; ?> <?php echo legendOpenerCloser('csspub', 'closed'); ?></legend>
-				<div id="csspub">
-					<form action="<?php echo $_SERVER['PHP_SELF']; ?>" id="csspublish" enctype="multipart/form-data" method="post">
-					<table class="tablelist publishinglist">
-						<tr>
-							<td class="tablecell head three"><?php echo returnIntLang('str description', true); ?></td>
-							<td class="tablecell head three"><?php echo returnIntLang('publisher created filename', true); ?></td>
-							<td class="tablecell head two"><input type="checkbox" id="checkallcss" onchange="checkallpublish('css');"></td>
-						</tr>
-						<?php $crun=1; foreach ($aCSS as $key => $value): ?>
-							<tr>
-								<td class="tablecell three csspublish css<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('css<?php echo $value['id']; ?>','css'); return true;"><?php echo $value['description']; ?></td>
-								<td class="tablecell three csspublish css<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('css<?php echo $value['id']; ?>','css'); return true;">/media/layout/<?php 
-								
-								if ($value['foldername']==$value['lastchange']):
-									echo $value['filename'].".css"; 
-								else:
-									echo $value['foldername']."/";
-								endif;
-								
-								?></td>
-								<td class="tablecell two csspublish css<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('css<?php echo $value['id']; ?>','css'); return true;"><input type="checkbox" class="csspublishbox" name="publishcss[]" value="<?php echo $value['id']; ?>" id="checkcss<?php echo $value['id']; ?>"></td>
-							</tr>
-						<?php $crun++; endforeach; ?>
-					</table>
-					<fieldset class="options innerfieldset">
-						<input type="hidden" name="usevar" value="<?php echo $_SESSION['wspvars']['usevar']; ?>" />
-						<input type="hidden" name="op" value="publishit" />
-						<p><a  onclick="setToPublish('css'); return false;" class="greenfield"><?php echo returnIntLang('publisher publish selection', true); ?></a> <a onclick="deselectAllPublish('css'); return true;" class="orangefield"><?php echo returnIntLang('publisher unselect selection', true); ?></a></p>
-					</fieldset>
-					</form>
-				</div>
-			</fieldset>
-		<?php endif; ?>
+        <div class="card">
+            <div class="card-header breadcrumb">
+                <?php echo cardOpenerCloser(returnIntLang('publisher headline', true), 'wsplegend', 'fa-solid fa-circle-info', 0); ?>
+            </div>
+            <div class="card-body" id="wsplegend">
+                <p><?php echo returnIntLang('publisher intro desc'); ?></p>
+            </div>
+        </div>
 	<?php endif; ?>
-	
-	<?php
-	
-	// check for rights to publish scripts
-	// ['rights']['script'] == 1
-	// pruefung auf aktualisierungen in der js-datei seit letztem publishing
-			
-	$jschanges_sql = "SELECT `id`, `describ`, `file`, (`lastchange` > `lastpublish`) AS `changed` FROM `javascript` WHERE `cfolder` = '' ORDER BY `lastchange` < `lastpublish`, `describ`";
-	$jschanges_res = doSQL($jschanges_sql);
-	
-	if ($jschanges_res['num']>0):
-		$aJS = array();
-		foreach($jschanges_res['set'] AS $jsrk => $rowJS) {
-			$aJS[] = array(
-				'id' => $rowJS['id'], 
-				'description' => $rowJS['describ'], 
-				'changed' => $rowJS['changed'], 
-				'filename' => $rowJS['file']
-				);
-        };
-		if ($rowJS['changed']==1): $jspubchanged = true; endif;
-
-		?>
-		<fieldset id="js-changes">
-			<legend><?php echo returnIntLang('publisher js-files', true); ?> <?php if(isset($jspubchanged) && $jspubchanged===true): echo returnIntLang('unpublished changes'); endif; ?> <?php echo legendOpenerCloser('jspub'); ?></legend>
-			<div id="jspub">
-				<form action="<?php echo $_SERVER['PHP_SELF']; ?>" id="jspublish" enctype="multipart/form-data" method="post">
-				<table class="tablelist publishinglist">
-					<tr>
-					<td class="tablecell three head"><?php echo returnIntLang('str description', true); ?></td>
-					<td class="tablecell three head"><?php echo returnIntLang('publisher created filename', true); ?></td>
-					<td class="tablecell two head"><input type="checkbox" id="checkalljs" onchange="checkallpublish('js');"></td>
-					<?php $crun=0; foreach ($aJS as $key => $value): ?>
-						<tr>
-							<td class="tablecell three jspublish js<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('js<?php echo $value['id']; ?>','js'); return true;"><?php echo $value['description']; ?></td>
-						<td class="tablecell three jspublish js<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('js<?php echo $value['id']; ?>','js'); return true;">/data/script/<?php echo $value['filename']; ?>.js</td>
-							<td class="tablecell two jspublish js<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('js<?php echo $value['id']; ?>','js'); return true;"><input type="checkbox" class="jspublishbox" name="publishjs[]" value="<?php echo $value['id']; ?>" id="checkjs<?php echo $value['id']; ?>"></td>
-						</tr>
-					<?php $crun++; endforeach; ?>
-				</table>
-				<fieldset class="options innerfieldset">
-					<input type="hidden" name="usevar" value="<?php echo $_SESSION['wspvars']['usevar']; ?>" />
-					<input type="hidden" name="op" value="publishit" />
-					<p><a onclick="setToPublish('js'); return false;" class="greenfield"><?php echo returnIntLang('publisher publish selection', true); ?></a> <a onclick="deselectAllPublish('js'); return true;" class="orangefield"><?php echo returnIntLang('publisher unselect selection', true); ?></a></p>
-				</fieldset>
-				</form>
-			</div>
-		</fieldset>
-	<?php endif; ?>	
-	<?php
-	
-	/*
-	if (intval($_SESSION['wspvars']['rights']['rss'])==1):
-		
-		$rssdata_sql = "SELECT * FROM `rssdata`";
-		$rssdata_res = doSQL($rssdata_sql);
-		
-		if ($rssdata_res['res']>0):
-			
-			$rssentry_sql = "SELECT `eid` FROM `rssentries` WHERE `epublished` = 0";
-			$rssentry_res = doSQL($rssentry_sql);
-			if ($rssentry_res['num']>0): $rsspubchanged = true; endif;
-			
-			?>
-			<fieldset id="rss-changes">
-				<legend><?php echo returnIntLang('publisher rss-files', true); ?> <?php if(isset($rsspubchanged) && $rsspubchanged===true): echo returnIntLang('unpublished changes'); endif; ?> <?php echo legendOpenerCloser('rsspub'); ?></legend>
-				<div id="rsspub">
-					<form action="<?php echo $_SERVER['PHP_SELF']; ?>" id="rsspublish" enctype="multipart/form-data" method="post">
-					<table class="tablelist publishinglist">
-						<tr>
-							<td class="tablecell three head"><?php echo returnIntLang('str description'); ?></td>
-							<td class="tablecell three head"><?php echo returnIntLang('publisher created filename', true); ?></td>
-							<td class="tablecell two head"><input type="checkbox" id="checkallrss" onchange="checkallpublish('rss');"></td>
-						</tr>
-						<?php foreach ($rssdata_res['set'] AS $rssdk => $rssdv): 
-							$rssentry_sql = "SELECT `eid` FROM `rssentries` WHERE `rid` = ".intval($rssdv["rid"])." AND `epublished` = 0";
-							$rssentry_res = doSQL($rssentry_sql);
+		<div class="card">
+			<div class="card-header">
+                <h1><?php echo returnIntLang('publisher files'); ?></h1>
+            </div>
+			<div hidden>
+				<?php if (count($publisherLanguages) > 1): ?>
+					<div id="publisher-language-menu" data-language="<?= $publisherEscape($publisherLanguage) ?>">
+						<?php foreach ($publisherLanguages as $index => $language):
+								$languageName = $publisherEscape($publisherLanguageNames[$index] ?? $language);
+								$languageCode = $publisherEscape($language);
+								$isCurrent = $language === $publisherLanguage;
 							?>
+								<div class="d-flex align-items-center pr-3">
+									<button type="button" class="dt-button<?= $isCurrent ? ' active' : '' ?>" data-table-language="<?= $languageCode ?>" aria-controls="contentpublisher" aria-pressed="<?= $isCurrent ? 'true' : 'false' ?>"><?= $languageName ?></button>
+									<input type="checkbox" class="publisher-language-checkbox ml-2" value="<?= $languageCode ?>" aria-label="<?= $languageName ?> ver&ouml;ffentlichen" <?= $isCurrent ? 'checked' : '' ?>>
+								</div>
+							<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+			</div>
+			<p id="publisher-language-error" class="alert alert-warning" role="alert" hidden>W&auml;hle mindestens eine Sprache f&uuml;r die Ver&ouml;ffentlichung aus.</p>
+			<p id="publisher-load-error" class="alert alert-danger" role="alert" hidden>Die Seiten konnten nicht geladen werden.</p>
+			<div class="card-body" id="publishinglistholder">
+				<form id="itempublish" method="post">
+					<table class="table table-striped table-hover w-100" id="contentpublisher">
+						<thead>
 							<tr>
-								<td class="tablecell three rsspublish rss<?php echo intval($rssdv["rid"]); ?> <?php if ($rssentry_res['num']>0): echo " publishrequired"; endif; ?>" onclick="selectPublish('rss<?php echo intval($rssdv["rid"]); ?>','rss'); return true;"><?php echo trim($rssdv["rsstitle"]); ?></td>
-								<td class="tablecell three rsspublish rss<?php echo intval($rssdv["rid"]); ?> <?php if ($rssentry_num>0): echo " publishrequired"; endif; ?>" onclick="selectPublish('rss<?php echo intval($rssdv["rid"]); ?>','rss'); return true;">/media/rss/<?php echo trim($rssdv["rssfilename"]); ?>.rss</td>
-								<td class="tablecell two rsspublish rss<?php echo intval($rssdv["rid"]); ?> <?php if ($rssentry_num>0): echo " publishrequired"; endif; ?>" onclick="selectPublish('rss<?php echo intval($rssdv["rid"]); ?>','rss'); return true;"><input type="checkbox" class="rsspublishbox" name="publishrss[]" value="<?php echo intval($rssdv["rid"]); ?>" id="checkrss<?php echo intval($rssdv["rid"]); ?>" /></td>
+								<th>
+									<?php if ($_SESSION['wspvars']['rights']['publisher'] < 100): ?>
+										<input type="checkbox" id="checkallitem" aria-label="Alle gefilterten Seiten ausw&auml;hlen">
+									<?php endif; ?>
+								</th>
+								<th>Menüpunkt</th>
+								<th>Erzeugter Pfad</th>
+								<th>Art der Änderung</th>
+								<th class="text-left">Letzte Veröffentlichung</th>
+								<th class="text-right">Vorschau</th>
 							</tr>
-						<?php endforeach; ?>
+						</thead>
+						<tbody></tbody>
 					</table>
-					<fieldset class="options innerfieldset">
-						<input type="hidden" name="usevar" value="<?php echo $_SESSION['wspvars']['usevar']; ?>" />
-						<input type="hidden" name="op" value="publishit" />
-						<p><a onclick="setToPublish('rss'); return false;" class="greenfield"><?php echo returnIntLang('publisher publish selection', false); ?></a> <a onclick="deselectAllPublish('rss'); return true;" class="orangefield"><?php echo returnIntLang('publisher unselect selection', false); ?></a></p>
-					</fieldset>
-					</form>
-				</div>
-			</fieldset>
-		<?php endif; ?>
-	<?php endif; */ ?>
-
-	<script language="JavaScript" type="text/javascript">
-		<!--
-		
-		function searchPublish() {
-			$('#contentpublisher').replaceWith('<table class="publishinglist tablelist" id="contentpublisher"><tr><td class="tablecell eight" style="text-align: center;"><?php echo returnIntLang('publisher loading data', false); ?></td></tr></table>');
-			$.post("api/ajax.showpublisher.php", {'showpublish': document.getElementById('publishlist').value, 'searchpublish': document.getElementById('searchPublish').value}).done (function(data) {
-				if (data!="") {
-					$('#contentpublisher').replaceWith(data);
-					createFloatingTable();
-					}
-				});
-			}
-		
-		function setPublishList(listvalue) {
-			document.getElementById('publishlist_all').className = 'bubblemessage orange';
-			document.getElementById('publishlist_publishrequired').className = 'bubblemessage orange';
-			document.getElementById('publishlist_publishcontent').className = 'bubblemessage orange';
-			document.getElementById('publishlist_publishstructure').className = 'bubblemessage orange';
-			document.getElementById('publishlist_' + listvalue).className = 'bubblemessage';
-			document.getElementById('publishlist').value = listvalue;
-			searchPublish();
-			}
-		
-		//-->
-		</script>
-		<?php
-		
-		$mpoint_sql = "SELECT `mid`, `contentchanged` FROM `menu` WHERE `trash` = 0 AND `visibility` = 1 AND `editable` = 1 AND `contentchanged` != 0 AND `offlink` = ''";
-		$mpoint_res = doSQL($mpoint_sql);
-		
-		?>
-		<fieldset>
-			<legend><?php echo returnIntLang('publisher search showhide', true); ?></legend>
-			<table class="tablelist">
-				<tr>
-					<td class="tablecell five"><input type="text" id="searchPublish" onchange="searchPublish(this.value)" class="full" /></td>
-					<td class="tablecell three"><span class="bubblemessage <?php if ($mpoint_res['num']>0): echo "orange"; endif; ?>" id="publishlist_all" onclick="setPublishList('all');"><?php echo returnIntLang('publisher all', false); ?></span> <span class="bubblemessage <?php if ($mpoint_res['num']==0): echo "orange"; endif; ?>" id="publishlist_publishrequired" onclick="setPublishList('publishrequired');"><?php echo returnIntLang('publisher changed', false); ?></span> <span class="bubblemessage orange" id="publishlist_publishcontent" onclick="setPublishList('publishcontent');"><?php echo returnIntLang('publisher content changed', false); ?></span> <span class="bubblemessage orange" id="publishlist_publishstructure" onclick="setPublishList('publishstructure');"><?php echo returnIntLang('publisher structure changed', false); ?></span></td>
-				</tr>
-			</table>
-			<input type="hidden" id="publishlist" value="<?php if ($mpoint_res['num']>0): echo "publishrequired"; else: echo "all"; endif; ?>" />
-		</fieldset>
-		<fieldset>
-			<legend><?php echo returnIntLang('publisher files'); ?></legend>
-			<div id="publishinglistholder">
-				<form action="<?php echo $_SERVER['PHP_SELF']; ?>" id="itempublish" enctype="multipart/form-data" method="post"">
-					<table class="tablelist publishinglist">
-						<tr>
-							<td class="tablecell two head"><?php echo returnIntLang('str description'); ?></td>
-							<td class="tablecell four head"><?php echo returnIntLang('publisher created filename', true); ?></td>
-							<td class="tablecell one head"><?php echo returnIntLang('publisher last publish'); ?></td>
-							<td class="tablecell one head"><?php if ($_SESSION['wspvars']['rights']['publisher']<100): ?><input type="checkbox" id="checkallitem" onchange="checkallpublish('item');"> <?php echo returnIntLang('publisher select to publish all'); ?><?php endif; ?></td>
-						</tr>
-					</table>
-					<table class="publishinglist tablelist" id="contentpublisher">
-					<tr>
-						<td class="tablecell eight" style="text-align: center;"><?php echo returnIntLang('publisher loading data', false); ?></td>
-					</tr>
-					</table>
-					<?php if (intval(count($worklang['languages']['shortcut']))>1):  ?>
-					<table class="tablelist">
-						<tr>
-							<td class="tablecell head three"><?php echo returnIntLang('publisher publish only'); ?></td>
-							<td class="tablecell head five"><?php foreach ($worklang['languages']['shortcut'] AS $key => $value): ?><input type="checkbox" name="publishlang[]" value="<?php echo $worklang['languages']['shortcut'][$key]; ?>" <?php if($_SESSION['wspvars']['workspacelang']==$worklang['languages']['shortcut'][$key]): echo " checked='checked' "; endif; ?> />&nbsp;<?php echo $worklang['languages']['longname'][$key]; ?>&nbsp;&nbsp; <?php endforeach; ?></td>
-						</tr>
-					</table>
+					<div id="publisher-selection-fields"></div>
+					<script src="./data/script/publisher-table.js?v=<?= filemtime(__DIR__ . '/data/script/publisher-table.js') ?>" defer></script>
+					<?php if (count($publisherLanguages) > 1): ?>
+						<input type="hidden" name="publisher_language_selection" value="1">
 					<?php endif; ?>
-					<input type="hidden" name="publishsubs" id="publishsubs" value="0" />
-					<input type="hidden" name="startpublish" id="startpublish" value="<?php echo time(); ?>" />
-					<script type="text/javascript">
-					
-					function checkcontentpublish(changedID) {
-						if ($('#contentpublish_' + changedID).prop('checked')) {
-							$('#contentpublish_changed').prop('checked', false);
-							$('#contentpublish_force').prop('checked', false);
-							$('#contentpublish_' + changedID).prop('checked', true);
-							}
-						}
-					
-					$(document).ready(function() {
-						$.post("api/ajax.showpublisher.php", {'showpublish': '<?php if ($mpoint_res['num']==0): echo "all"; else: echo "publishrequired"; endif; ?>'}).done (function(data) {
-							if (data!="") {
-								$('#contentpublisher').replaceWith(data);
-								createFloatingTable();
-								}
-							});
-						})
-					
-					</script>
-					<table class="tablelist">
-						<tr>
-							<td class="tablecell three head"><?php echo returnIntLang('str setuppublish'); ?></td>
-							<td class="tablecell five head"><input type="checkbox" name="op[]" value="structure" checked="checked" />&nbsp;<?php echo returnIntLang('str setuppublish structure'); ?> &nbsp; <input type="checkbox" name="op[]" id="contentpublish_changed" value="content" onchange="checkcontentpublish('changed')" /> &nbsp; <?php echo returnIntLang('str setuppublish changed contents'); ?>&nbsp;&nbsp; <input type="checkbox" name="op[]" id="contentpublish_force" value="force" onchange="checkcontentpublish('force')" checked="checked" /> &nbsp; <?php echo returnIntLang('str setuppublish all contents'); ?>&nbsp;&nbsp; </td>
-						</tr>
-					</table>
+					<input type="hidden" name="publishsubs" id="publishsubs" value="0">
+					<input type="hidden" name="startpublish" id="startpublish" value="<?= time() ?>">
 				</form>
 			</div>
 			<?php if ($_SESSION['wspvars']['rights']['publisher']<100): ?>
-				<fieldset class="options innerfieldset">
-					<p><a onclick="setToPublish('item'); return false;" class="greenfield"><?php echo returnIntLang('publisher publish selection', false); ?></a> <a onclick="document.getElementById('publishsubs').value = 1; setToPublish('item'); return false;" class="greenfield"><?php echo returnIntLang('publisher publish selection and subs', false); ?></a> <a onclick="deselectAllPublish('item'); return true;" class="orangefield"><?php echo returnIntLang('publisher unselect selection', false); ?></a></p>
-				</fieldset>
+                <div class="card-footer">
+                    <p class="m-0">
+                        <button type="submit" form="itempublish" class="btn btn-success" data-publish-subs="0"><?php echo returnIntLang('publisher publish selection', false); ?></button>
+                        <button type="submit" form="itempublish" class="btn btn-success" data-publish-subs="1"><?php echo returnIntLang('publisher publish selection and subs', false); ?></button>
+                        <button type="button" class="btn btn-outline-secondary" id="publisher-clear-selection"><?php echo returnIntLang('publisher unselect selection', false); ?></button>
+                    </p>
+                </div>
 			<?php endif; ?>
-		</fieldset>
-	</div>
-<?php include ("./data/include/footer.inc.php"); ?>
-<!-- EOF -->
+		</div>
+    <?php // check for rights to publish css
+    if (intval($_SESSION['wspvars']['rights']['design'])==1):
+        // pruefung auf aktualisierungen in der css-datei seit letztem publishing
+        $csschanges_sql = "SELECT `id`, `describ`, `file`, `cfolder`, `lastchange`, (`lastchange` > `lastpublish`) AS `changed` FROM `stylesheets` ORDER BY `lastchange` < `lastpublish`, `describ`";
+        $csschanges_res = doSQL($csschanges_sql);
+        if ($csschanges_res['num']>0):
+            $aCSS = array();
+            foreach($csschanges_res['set'] AS $ccrk => $rowCSS):
+                $aCSS[] = array(
+                    'id' => $rowCSS['id'],
+                    'description' => trim($rowCSS['describ']),
+                    'changed' => intval($rowCSS['changed']),
+                    'lastchange' => intval($rowCSS['lastchange']),
+                    'filename' => trim($rowCSS['file']),
+                    'foldername' => trim($rowCSS['cfolder'])
+                );
+                if (intval($rowCSS['changed'])==1): $csspubchanged = true; endif;
+            endforeach;
+
+            ?>
+            <fieldset id="css-changes">
+                <legend><?php echo returnIntLang('publisher css-files', true); ?> <?php if(isset($csspubchanged) && $csspubchanged===true): echo returnIntLang('unpublished changes'); endif; ?> <?php echo legendOpenerCloser('csspub', 'closed'); ?></legend>
+                <div id="csspub">
+                    <form action="<?php echo $_SERVER['PHP_SELF']; ?>" id="csspublish" enctype="multipart/form-data" method="post">
+                        <table class="tablelist publishinglist">
+                            <tr>
+                                <td class="tablecell head three"><?php echo returnIntLang('str description', true); ?></td>
+                                <td class="tablecell head three"><?php echo returnIntLang('publisher created filename', true); ?></td>
+                                <td class="tablecell head two"><input type="checkbox" id="checkallcss" onchange="checkallpublish('css');"></td>
+                            </tr>
+                            <?php $crun=1; foreach ($aCSS as $key => $value): ?>
+                                <tr>
+                                    <td class="tablecell three csspublish css<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('css<?php echo $value['id']; ?>','css'); return true;"><?php echo $value['description']; ?></td>
+                                    <td class="tablecell three csspublish css<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('css<?php echo $value['id']; ?>','css'); return true;">/media/layout/<?php
+
+                                        if ($value['foldername']==$value['lastchange']):
+                                            echo $value['filename'].".css";
+                                        else:
+                                            echo $value['foldername']."/";
+                                        endif;
+
+                                        ?></td>
+                                    <td class="tablecell two csspublish css<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('css<?php echo $value['id']; ?>','css'); return true;"><input type="checkbox" class="csspublishbox" name="publishcss[]" value="<?php echo $value['id']; ?>" id="checkcss<?php echo $value['id']; ?>"></td>
+                                </tr>
+                                <?php $crun++; endforeach; ?>
+                        </table>
+                        <fieldset class="options innerfieldset">
+                            <input type="hidden" name="usevar" value="<?php echo $_SESSION['wspvars']['usevar']; ?>" />
+                            <input type="hidden" name="op" value="publishit" />
+                            <p><a  onclick="setToPublish('css'); return false;" class="greenfield"><?php echo returnIntLang('publisher publish selection', true); ?></a> <a onclick="deselectAllPublish('css'); return true;" class="orangefield"><?php echo returnIntLang('publisher unselect selection', true); ?></a></p>
+                        </fieldset>
+                    </form>
+                </div>
+            </fieldset>
+        <?php endif; ?>
+    <?php
+    endif;
+
+    // check for rights to publish scripts
+    // ['rights']['script'] == 1
+    // pruefung auf aktualisierungen in der js-datei seit letztem publishing
+
+    $jschanges_sql = "SELECT `id`, `describ`, `file`, (`lastchange` > `lastpublish`) AS `changed` FROM `javascript` WHERE `cfolder` = '' ORDER BY `lastchange` < `lastpublish`, `describ`";
+    $jschanges_res = doSQL($jschanges_sql);
+
+    if ($jschanges_res['num']>0):
+        $aJS = array();
+        foreach($jschanges_res['set'] AS $jsrk => $rowJS) {
+            $aJS[] = array(
+                'id' => $rowJS['id'],
+                'description' => $rowJS['describ'],
+                'changed' => $rowJS['changed'],
+                'filename' => $rowJS['file']
+            );
+        };
+        if ($rowJS['changed']==1): $jspubchanged = true; endif;
+
+        ?>
+        <fieldset id="js-changes">
+            <legend><?php echo returnIntLang('publisher js-files', true); ?> <?php if(isset($jspubchanged) && $jspubchanged===true): echo returnIntLang('unpublished changes'); endif; ?> <?php echo legendOpenerCloser('jspub'); ?></legend>
+            <div id="jspub">
+                <form action="<?php echo $_SERVER['PHP_SELF']; ?>" id="jspublish" enctype="multipart/form-data" method="post">
+                    <table class="tablelist publishinglist">
+                        <tr>
+                            <td class="tablecell three head"><?php echo returnIntLang('str description', true); ?></td>
+                            <td class="tablecell three head"><?php echo returnIntLang('publisher created filename', true); ?></td>
+                            <td class="tablecell two head"><input type="checkbox" id="checkalljs" onchange="checkallpublish('js');"></td>
+                            <?php $crun=0; foreach ($aJS as $key => $value): ?>
+                        <tr>
+                            <td class="tablecell three jspublish js<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('js<?php echo $value['id']; ?>','js'); return true;"><?php echo $value['description']; ?></td>
+                            <td class="tablecell three jspublish js<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('js<?php echo $value['id']; ?>','js'); return true;">/data/script/<?php echo $value['filename']; ?>.js</td>
+                            <td class="tablecell two jspublish js<?php echo $value['id']; ?> <?php if ($value['changed']==1): echo " publishrequired"; endif; ?>" onclick="selectPublish('js<?php echo $value['id']; ?>','js'); return true;"><input type="checkbox" class="jspublishbox" name="publishjs[]" value="<?php echo $value['id']; ?>" id="checkjs<?php echo $value['id']; ?>"></td>
+                        </tr>
+                        <?php $crun++; endforeach; ?>
+                    </table>
+                    <fieldset class="options innerfieldset">
+                        <input type="hidden" name="usevar" value="<?php echo $_SESSION['wspvars']['usevar']; ?>" />
+                        <input type="hidden" name="op" value="publishit" />
+                        <p><a onclick="setToPublish('js'); return false;" class="greenfield"><?php echo returnIntLang('publisher publish selection', true); ?></a> <a onclick="deselectAllPublish('js'); return true;" class="orangefield"><?php echo returnIntLang('publisher unselect selection', true); ?></a></p>
+                    </fieldset>
+                </form>
+            </div>
+        </fieldset>
+    <?php endif; ?>
+<?php
+
+include ("./data/include/footer.inc.php");

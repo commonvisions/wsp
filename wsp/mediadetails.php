@@ -31,6 +31,25 @@ require ("./data/include/checkuser.inc.php");
 require ("./data/include/errorhandler.inc.php");
 require ("./data/include/siteinfo.inc.php");
 
+$modalDetails = ($_GET['view'] ?? '') === 'modal';
+if ($modalDetails) {
+    $file = $_GET['showfile'] ?? null;
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' || wspActiveUserType() < 1
+        || !is_string($file) || !str_starts_with($file, '/media/')
+        || strpbrk($file, "\\:\0") !== false || array_intersect(['.', '..'], explode('/', $file))) {
+        wspForbid();
+    }
+    wspRequireMediaFolder(dirname($file));
+    $localFile = rtrim($_SERVER['DOCUMENT_ROOT'], '/') . '/'
+        . trim($_SESSION['wspvars']['wspbasediradd'] ?? '', '/') . $file;
+    if (!is_file($localFile) || is_link($localFile)) {
+        http_response_code(404);
+        exit;
+    }
+    $_REQUEST['showfile'] = $file;
+    header('Cache-Control: no-store');
+}
+
 if (!(isset($_REQUEST['showfile']))):
 	if (isset($_REQUEST['medialoc'])):
 		header('location: /'.$_REQUEST['medialoc']);
@@ -187,7 +206,7 @@ $details['usage_style'] = array();
 $details['usage_modtable'] = array();
 
 // check content usage
-$cc_sql = "SELECT c.`mid`, c.`cid` FROM `content` AS c, `menu` AS m WHERE c.`trash` = 0 AND (m.`trash` = 0 AND m.`mid` = c.`mid`) AND (c.`valuefields` LIKE '%".escapeSQL(trim($details['fullpath']))."%' OR c.`valuefields` LIKE '%".escapeSQL(trim(str_replace("//", "/", str_replace($_POST['media_folder'], "/",$details['fullpath'])))) . "%')";
+$cc_sql = "SELECT c.`mid`, c.`cid` FROM `content` AS c, `menu` AS m WHERE c.`trash` = 0 AND (m.`trash` = 0 AND m.`mid` = c.`mid`) AND (c.`valuefields` LIKE '%".escapeSQL(trim($details['fullpath']))."%' OR c.`valuefields` LIKE '%".escapeSQL(trim(str_replace("//", "/", str_replace(($_POST['media_folder'] ?? $details['fullfold']), "/",$details['fullpath'])))) . "%')";
 $cc_res = doSQL($cc_sql);
 if ($cc_res['num']>0) {
 	foreach ($cc_res['set'] AS $ccrk => $ccrv) {
@@ -237,7 +256,7 @@ if ($moduleusage_res['num']>0) {
             $fileval_sql = array();
             foreach ($fieldnames AS $fieldname) {
                 $fileval_sql[] = " `".$fieldname."` LIKE '%".escapeSQL(trim($details['fullpath']))."%' ";
-                $fileval_sql[] = " `".$fieldname."` LIKE '%".escapeSQL(trim($details['mediapath']))."%' ";
+                $fileval_sql[] = " `".$fieldname."` LIKE '%".escapeSQL(trim($details['mediapath'] ?? $details['fullpath']))."%' ";
                 $fileval_sql[] = " `".$fieldname."` LIKE '%".escapeSQL(trim($details['fullfile']))."%' ";
             }
             $filemod_sql = "SELECT * FROM `".$table."` WHERE (".implode(" OR ", $fileval_sql).")";
@@ -250,9 +269,9 @@ if ($moduleusage_res['num']>0) {
     }
 }
 
-if (count($details['usage'])==0):
+if (!$modalDetails && count($details['usage'])==0):
 	doSQL("UPDATE `wspmedia` SET `embed` = 0, `lastchange` = ".time()." WHERE `filename` = '".escapeSQL(trim($details['fullfile']))."' AND `mediafolder` = '".escapeSQL(trim($details['fullfold']))."'");
-elseif (count($details['usage'])>0):
+elseif (!$modalDetails && count($details['usage'])>0):
 	doSQL("UPDATE `wspmedia` SET `embed` = 1, `lastchange` = ".time()." WHERE `filename` = '".escapeSQL(trim($details['fullfile']))."' AND `mediafolder` = '".escapeSQL(trim($details['fullfold']))."'");
 endif;
 
@@ -265,6 +284,11 @@ if ($desc_res['num']>0):
 	$details['mediadesc'] = trim($desc_res['set'][0]["filedesc"]);
 	$details['mediakeys'] = trim($desc_res['set'][0]["filekeys"]);
 endif;
+
+if ($modalDetails) {
+    require __DIR__ . '/data/include/mediadetails-modal.inc.php';
+    exit;
+}
 
 include ("./data/include/header.inc.php");
 include ("./data/include/wspmenu.inc.php");
