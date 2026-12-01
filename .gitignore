@@ -1,20 +1,15 @@
 *
 
-!/.htaccess
-!/media/.htaccess
-!wsp/
+!*.htaccess
 !data/
 !assets/
 !data/script/
-!data/script/slick*
-!data/script/slick*/*
-!data/script/slick*/*/*
+!data/script/slick/**
 !media/
 !media/layout/
-!media/layout/slick*
-!media/layout/slick*/*
-!media/layout/slick*/*/*
-
+!media/layout/slick/**
+!wsp/
+!wsp/*.php
 !wsp/composer.json
 !wsp/assets/
 !wsp/assets/**
@@ -25,20 +20,12 @@
 !wsp/media/fonts/**
 !wsp/modules/
 !wsp/modules/modules.json
-!wsp/modules/syncfiles.php
-!wsp/modules/syncmod.php
-!wsp/modules/postinstall.php
 !wsp/structure.xml
 !wsp/data/
 !wsp/data/include/
-!wsp/data/include/generichead.inc.php
-!wsp/data/include/requestsecurity.inc.php
-!wsp/data/dbtools.php
 !wsp/data/classes/
 !wsp/data/classes/**
 !wsp/data/interpreter/
-!wsp/data/interpreter/gallery.php
-!wsp/data/interpreter/imgbox.php
 
 wsp/test.php
 wsp/tmp
